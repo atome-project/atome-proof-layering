@@ -1,0 +1,45 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 100 9 100 27 *)
+
+(* <Simd4Lane as std::clone::Clone> *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 100 9 100 27
+let%span sinvariant = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/invariant.rs" 90 8 90 18
+let%span sarray = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/array.rs" 11 20 11 51
+
+use creusot.slice.Slice64
+use creusot.float.Float64
+use seq.Seq
+use creusot.int.UInt64
+
+type t_Simd4Lane = { f0: Slice64.array Float64.t }
+
+predicate inv_Seq_f64 [@inline:trivial] (_1: Seq.seq Float64.t) = true
+
+meta "rewrite_def" predicate inv_Seq_f64
+
+predicate invariant_array_f64_4 (self: Slice64.array Float64.t) =
+  [%#sarray] inv_Seq_f64 (Slice64.view self) /\ Seq.length (Slice64.view self) = UInt64.t'int (4: UInt64.t)
+
+predicate inv_array_f64_4 [@inline:trivial] (_1: Slice64.array Float64.t) = invariant_array_f64_4 _1
+
+meta "rewrite_def" predicate inv_array_f64_4
+
+predicate inv_Simd4Lane (_1: t_Simd4Lane)
+
+axiom inv_axiom [@rewrite]: forall _1: t_Simd4Lane [inv_Simd4Lane _1]. inv_Simd4Lane _1 = inv_array_f64_4 _1.f0
+
+predicate invariant_ref_Simd4Lane [@inline:trivial] (self: t_Simd4Lane) = [%#sinvariant] inv_Simd4Lane self
+
+meta "rewrite_def" predicate invariant_ref_Simd4Lane
+
+predicate inv_ref_Simd4Lane [@inline:trivial] (_1: t_Simd4Lane) = invariant_ref_Simd4Lane _1
+
+meta "rewrite_def" predicate inv_ref_Simd4Lane
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+goal refines: forall self: t_Simd4Lane. inv_ref_Simd4Lane self
+    -> ([%#slib] inv_ref_Simd4Lane self)
+    /\ (forall result: t_Simd4Lane. ([%#slib] inv_Simd4Lane result) -> inv_Simd4Lane result)

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+
+
+# - package section                                                                    - #
+
+[package]
+name = "atome-simd-lane"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+description = "Opaque-FP SIMD Lane trait equivalence proofs in Creusot and Kani"
+
+# - dependencies section                                                               - #
+
+[dependencies]
+creusot-std = "0.16"
+
+# - lints section                                                                      - #
+
+[lints]
+workspace = true

@@ -1,0 +1,47 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 136 4 136 45 *)
+
+(* <ScalarLane as Lane> *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 137 13 137 22
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 130 15 130 38
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 131 14 131 46
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 115 8 115 14
+
+use creusot.slice.Slice64
+use creusot.int.UInt64
+use creusot.float.Float64
+use creusot.prelude.Any
+use seq.Seq
+use int.Int
+
+type t_ScalarLane = { f0: Float64.t }
+
+function lane_at_ScalarLane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 114 4 114 36] (self: t_ScalarLane) (_k: int) : Float64.t
+ = [%#slib'2] self.f0
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+let load_ScalarLane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 136 4 136 45]
+  (src: Slice64.slice Float64.t) (base: UInt64.t) (return (x: t_ScalarLane)) =
+{[@stop_split] [@expl:load requires] [%#slib'0] UInt64.t'int base + 1 <= Seq.length (Slice64.view src)}
+  (! bb0
+  [ bb0 = s0
+    [ s0 = [ &_10 <- base ] s1
+    | s1 = [ &_11 <- Slice64.length src ] s2
+    | s2 = [ &_12 <- UInt64.lt _10 _11 ] s3
+    | s3 = {[@expl:index in bounds] [%#slib] _12} s4
+    | s4 = Slice64.get [%#slib] <Float64.t> {src} {_10} (fun (r: Float64.t) -> [ &_9 <- r ] s5)
+    | s5 = [ &_ret <- { f0 = _9 } ] s6
+    | s6 = return {_ret} ] ]
+  [ & _ret: t_ScalarLane = Any.any_l ()
+  | & src: Slice64.slice Float64.t = src
+  | & base: UInt64.t = base
+  | & _9: Float64.t = Any.any_l ()
+  | & _10: UInt64.t = Any.any_l ()
+  | & _11: UInt64.t = Any.any_l ()
+  | & _12: bool = Any.any_l () ])
+  [ return (result: t_ScalarLane) -> {[@stop_split] [@expl:load ensures] [%#slib'1] lane_at_ScalarLane result 0
+    = Seq.get (Slice64.view src) (UInt64.t'int base)}
+    (! return {result}) ]

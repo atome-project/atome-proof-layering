@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: MIT
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  # Single pinned nightly matching `layer2_rust/rust-toolchain.toml` (`creusot-std 0.16`)
+  # across every Rust CI job so local and CI builds never diverge.
+  RUST_NIGHTLY: nightly-2026-10-26
+
+jobs:
+  fast-checks:
+    name: Fast Hygiene, Axiom & Layer 2 Rust Checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check shell script syntax
+        run: bash -n scripts/*.sh
+      - name: Strict Rocq axiom & Qed. scan
+        run: make check-axioms-strict
+      - name: Verify BRIDGE-MAP.md (54/54 theorem bijection & local harnesses)
+        run: make check-bridge-map
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_NIGHTLY }}
+          components: rustfmt, clippy
+      - name: Format & style checks (Rust, TOML, C++20, Rocq banners)
+        run: make fmt-check
+      - name: Test & clippy layer2_rust workspace
+        working-directory: layer2_rust
+        run: |
+          cargo test --workspace
+          cargo clippy --workspace --all-targets -- -D warnings
+
+  rocq-replay:
+    name: Rocq 9.3.1 / Flocq / Interval Replay & Switch-Lock Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up opam
+        uses: ocaml/setup-ocaml@v3
+        with:
+          opam-pin: false
+          ocaml-compiler: 5.3.0
+          dune-cache: true
+      - name: Install exact versions parsed from rocq/atome-rocq.opam.switch
+        run: |
+          opam repo add --all-switches --set-default coq-released https://rocq-prover.org/opam/released
+          PKGS="$(python3 - <<'PY'
+          import pathlib, re
+          text = pathlib.Path("rocq/atome-rocq.opam.switch").read_text(encoding="utf-8")
+          block = re.search(r"installed:\s*\[(.*?)\]", text, flags=re.DOTALL).group(1)
+          tracked = {
+              "rocq-core", "rocq-runtime", "rocq-prover", "rocq-stdlib",
+              "coq-flocq", "coq-interval", "coq-coquelicot",
+              "rocq-mathcomp-ssreflect", "rocq-bignums", "dune",
+          }
+          out = []
+          for tok in re.findall(r'"([^"]+)"', block):
+              name, ver = tok.split(".", 1)
+              if name in tracked:
+                  out.append(f"{name}.{ver}")
+          print(" ".join(sorted(out)))
+          PY
+          )"
+          echo "Installing locked packages: ${PKGS}"
+          opam install --yes ${PKGS}
+      - name: Verify installed opam versions match rocq/atome-rocq.opam.switch
+        run: opam exec -- make check-rocq-switch
+      - name: Build Rocq proofs out-of-tree (Dune) & audit 54 headline theorems
+        run: |
+          opam exec -- make rocq
+          make check-axioms-strict
+          opam exec -- make check-assumptions
+
+  opgraph-and-export:
+    name: MoxKCoeffs Freshness & ExprDag Op-Graph
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_NIGHTLY }}
+          components: clippy
+      - name: Install clang++ (C++20)
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
+      - name: Verify MoxKCoeffs.v freshness (standalone SHA-256 check)
+        run: make export-mox-k-check
+      - name: Clippy & symbolic ExprDag op-graph equivalence suite
+        run: make opgraph
+
+  kani-verify:
+    name: Kani 0.68.0 Bounded Model Checking (layer2_rust)
+    runs-on: ubuntu-latest
+    env:
+      KANI_VERSION: 0.68.0
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install stable Rust toolchain for Kani CLI
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: stable
+      - name: Cache Kani verifier and CBMC bundle
+        id: cache-kani
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/cargo-kani
+            ~/.cargo/bin/kani
+            ~/.kani
+          key: kani-${{ runner.os }}-${{ env.KANI_VERSION }}
+      - name: Install Kani (if cache miss)
+        if: steps.cache-kani.outputs.cache-hit != 'true'
+        run: |
+          cargo install --locked kani-verifier --version "${KANI_VERSION}"
+          cargo kani setup
+      - name: Run all Kani harnesses in layer2_rust/
+        working-directory: layer2_rust
+        run: cargo kani --workspace --output-format terse
+
+  # Single required aggregator check for branch protection covering every CI-runnable
+  # target in `make check-all`. (Creusot Why3 replay runs locally via `make layer2`
+  # until a shared Creusot/Why3 container image is published to GHCR.)
+  ci-gate:
+    name: Required CI Gate
+    if: always()
+    needs: [fast-checks, rocq-replay, opgraph-and-export, kani-verify]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all CI jobs to succeed
+        run: |
+          echo "fast-checks=${{ needs.fast-checks.result }}"
+          echo "rocq-replay=${{ needs.rocq-replay.result }}"
+          echo "opgraph-and-export=${{ needs.opgraph-and-export.result }}"
+          echo "kani-verify=${{ needs.kani-verify.result }}"
+          test "${{ needs.fast-checks.result }}" = "success"
+          test "${{ needs.rocq-replay.result }}" = "success"
+          test "${{ needs.opgraph-and-export.result }}" = "success"
+          test "${{ needs.kani-verify.result }}" = "success"

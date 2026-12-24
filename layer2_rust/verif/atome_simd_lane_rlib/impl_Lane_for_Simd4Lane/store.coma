@@ -1,0 +1,173 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 229 4 229 48 *)
+
+(* <Simd4Lane as Lane> *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 230 27 230 28
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 230 20 230 29
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 230 8 230 17
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 230 8 230 29
+let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 231 31 231 32
+let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 231 24 231 33
+let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 231 19 231 20
+let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 231 12 231 20
+let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 231 8 231 21
+let%span slib'8 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 231 8 231 33
+let%span slib'9 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 232 31 232 32
+let%span slib'10 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 232 24 232 33
+let%span slib'11 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 232 19 232 20
+let%span slib'12 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 232 12 232 20
+let%span slib'13 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 232 8 232 21
+let%span slib'14 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 232 8 232 33
+let%span slib'15 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 233 31 233 32
+let%span slib'16 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 233 24 233 33
+let%span slib'17 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 233 19 233 20
+let%span slib'18 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 233 12 233 20
+let%span slib'19 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 233 8 233 21
+let%span slib'20 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 233 8 233 33
+let%span slib'21 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 229 13 229 17
+let%span slib'22 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 221 15 221 38
+let%span slib'23 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 222 14 222 41
+let%span slib'24 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 223 14 223 14
+let%span slib'25 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 224 14 224 14
+let%span slib'26 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 196 20 196 30
+let%span sarray = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/array.rs" 11 20 11 51
+let%span sord = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/logic/ord.rs" 70 8 70 21
+
+use creusot.int.UInt64
+use creusot.float.Float64
+use creusot.slice.Slice64
+use creusot.prelude.Opaque
+use creusot.prelude.MutBorrow
+use creusot.prelude.Any
+use seq.Seq
+use int.Int
+
+type t_Simd4Lane = { f0: Slice64.array Float64.t }
+
+predicate resolve_refmut_slice_f64 [@inline:trivial] (_1: MutBorrow.t (Slice64.slice Float64.t)) = _1.final = _1.current
+
+meta "rewrite_def" predicate resolve_refmut_slice_f64
+
+predicate inv_Seq_f64 [@inline:trivial] (_1: Seq.seq Float64.t) = true
+
+meta "rewrite_def" predicate inv_Seq_f64
+
+predicate invariant_array_f64_4 (self: Slice64.array Float64.t) =
+  [%#sarray] inv_Seq_f64 (Slice64.view self) /\ Seq.length (Slice64.view self) = UInt64.t'int (4: UInt64.t)
+
+predicate inv_array_f64_4 [@inline:trivial] (_1: Slice64.array Float64.t) = invariant_array_f64_4 _1
+
+meta "rewrite_def" predicate inv_array_f64_4
+
+predicate inv_Simd4Lane (_1: t_Simd4Lane)
+
+axiom inv_axiom [@rewrite]: forall _1: t_Simd4Lane [inv_Simd4Lane _1]. inv_Simd4Lane _1 = inv_array_f64_4 _1.f0
+
+function lane_at_Simd4Lane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 195 4 195 35] (self: t_Simd4Lane) (k: int) : Float64.t
+ = [%#slib'26] Seq.get (Slice64.view self.f0) k
+
+predicate ge_log_Int [@inline:trivial] (self: int) (other: int) = [%#sord] other <= self
+
+meta "rewrite_def" predicate ge_log_Int
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+let store_Simd4Lane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 229 4 229 48]
+  (self: t_Simd4Lane) (dst: MutBorrow.t (Slice64.slice Float64.t)) (base: UInt64.t) (return (x: ())) =
+{[@stop_split] [@expl:store_Simd4Lane requires] ([@stop_split] [@expl:store 'self' type invariant] [%#slib'21] inv_Simd4Lane self)
+  /\ ([@stop_split] [@expl:store requires] [%#slib'22] UInt64.t'int base + 4 <= Seq.length (Slice64.view dst.current))}
+  (! bb0
+  [ bb0 = s0
+    [ s0 = [ &_17 <- [%#slib] (0: UInt64.t) ] s1
+    | s1 = [ &_18 <- UInt64.lt _17 ([%#slib'0] (4: UInt64.t)) ] s2
+    | s2 = {[@expl:index in bounds] [%#slib'0] _18} s3
+    | s3 = Slice64.get [%#slib'0] <Float64.t> {self.f0} {_17} (fun (r: Float64.t) -> [ &_16 <- r ] s4)
+    | s4 = [ &_19 <- base ] s5
+    | s5 = Opaque.fresh_ptr
+        (fun (_ptr: Opaque.ptr) -> -{Slice64.slice_ptr_len _ptr = Slice64.length dst.current}- [ &_20 <- _ptr ] s6)
+    | s6 = [ &_21 <- Slice64.slice_ptr_len _20 ] s7
+    | s7 = [ &_22 <- UInt64.lt _19 _21 ] s8
+    | s8 = {[@expl:index in bounds] [%#slib'1] _22} s9
+    | s9 = Slice64.set [%#slib'2] <Float64.t> {dst.current} {_19} {_16}
+        (fun (r: Slice64.slice Float64.t) -> [ &dst <- { dst with current = r } ] s10)
+    | s10 = [ &_24 <- [%#slib'3] (1: UInt64.t) ] s11
+    | s11 = [ &_25 <- UInt64.lt _24 ([%#slib'4] (4: UInt64.t)) ] s12
+    | s12 = {[@expl:index in bounds] [%#slib'4] _25} s13
+    | s13 = Slice64.get [%#slib'4] <Float64.t> {self.f0} {_24} (fun (r: Float64.t) -> [ &_23 <- r ] s14)
+    | s14 = UInt64.add [%#slib'6] {base} {[%#slib'5] (1: UInt64.t)} (fun (_x: UInt64.t) -> [ &_26 <- _x ] s15)
+    | s15 = Opaque.fresh_ptr
+        (fun (_ptr: Opaque.ptr) -> -{Slice64.slice_ptr_len _ptr = Slice64.length dst.current}- [ &_28 <- _ptr ] s16)
+    | s16 = [ &_29 <- Slice64.slice_ptr_len _28 ] s17
+    | s17 = [ &_30 <- UInt64.lt _26 _29 ] s18
+    | s18 = {[@expl:index in bounds] [%#slib'7] _30} s19
+    | s19 = Slice64.set [%#slib'8] <Float64.t> {dst.current} {_26} {_23}
+        (fun (r: Slice64.slice Float64.t) -> [ &dst <- { dst with current = r } ] s20)
+    | s20 = [ &_32 <- [%#slib'9] (2: UInt64.t) ] s21
+    | s21 = [ &_33 <- UInt64.lt _32 ([%#slib'10] (4: UInt64.t)) ] s22
+    | s22 = {[@expl:index in bounds] [%#slib'10] _33} s23
+    | s23 = Slice64.get [%#slib'10] <Float64.t> {self.f0} {_32} (fun (r: Float64.t) -> [ &_31 <- r ] s24)
+    | s24 = UInt64.add [%#slib'12] {base} {[%#slib'11] (2: UInt64.t)} (fun (_x: UInt64.t) -> [ &_34 <- _x ] s25)
+    | s25 = Opaque.fresh_ptr
+        (fun (_ptr: Opaque.ptr) -> -{Slice64.slice_ptr_len _ptr = Slice64.length dst.current}- [ &_36 <- _ptr ] s26)
+    | s26 = [ &_37 <- Slice64.slice_ptr_len _36 ] s27
+    | s27 = [ &_38 <- UInt64.lt _34 _37 ] s28
+    | s28 = {[@expl:index in bounds] [%#slib'13] _38} s29
+    | s29 = Slice64.set [%#slib'14] <Float64.t> {dst.current} {_34} {_31}
+        (fun (r: Slice64.slice Float64.t) -> [ &dst <- { dst with current = r } ] s30)
+    | s30 = [ &_40 <- [%#slib'15] (3: UInt64.t) ] s31
+    | s31 = [ &_41 <- UInt64.lt _40 ([%#slib'16] (4: UInt64.t)) ] s32
+    | s32 = {[@expl:index in bounds] [%#slib'16] _41} s33
+    | s33 = Slice64.get [%#slib'16] <Float64.t> {self.f0} {_40} (fun (r: Float64.t) -> [ &_39 <- r ] s34)
+    | s34 = UInt64.add [%#slib'18] {base} {[%#slib'17] (3: UInt64.t)} (fun (_x: UInt64.t) -> [ &_42 <- _x ] s35)
+    | s35 = Opaque.fresh_ptr
+        (fun (_ptr: Opaque.ptr) -> -{Slice64.slice_ptr_len _ptr = Slice64.length dst.current}- [ &_44 <- _ptr ] s36)
+    | s36 = [ &_45 <- Slice64.slice_ptr_len _44 ] s37
+    | s37 = [ &_46 <- UInt64.lt _42 _45 ] s38
+    | s38 = {[@expl:index in bounds] [%#slib'19] _46} s39
+    | s39 = Slice64.set [%#slib'20] <Float64.t> {dst.current} {_42} {_39}
+        (fun (r: Slice64.slice Float64.t) -> [ &dst <- { dst with current = r } ] s40)
+    | s40 = -{resolve_refmut_slice_f64 dst}- s41
+    | s41 = return {_ret} ] ]
+  [ & _ret: () = Any.any_l ()
+  | & self: t_Simd4Lane = self
+  | & dst: MutBorrow.t (Slice64.slice Float64.t) = dst
+  | & base: UInt64.t = base
+  | & _16: Float64.t = Any.any_l ()
+  | & _17: UInt64.t = Any.any_l ()
+  | & _18: bool = Any.any_l ()
+  | & _19: UInt64.t = Any.any_l ()
+  | & _20: Opaque.ptr = Any.any_l ()
+  | & _21: UInt64.t = Any.any_l ()
+  | & _22: bool = Any.any_l ()
+  | & _23: Float64.t = Any.any_l ()
+  | & _24: UInt64.t = Any.any_l ()
+  | & _25: bool = Any.any_l ()
+  | & _26: UInt64.t = Any.any_l ()
+  | & _28: Opaque.ptr = Any.any_l ()
+  | & _29: UInt64.t = Any.any_l ()
+  | & _30: bool = Any.any_l ()
+  | & _31: Float64.t = Any.any_l ()
+  | & _32: UInt64.t = Any.any_l ()
+  | & _33: bool = Any.any_l ()
+  | & _34: UInt64.t = Any.any_l ()
+  | & _36: Opaque.ptr = Any.any_l ()
+  | & _37: UInt64.t = Any.any_l ()
+  | & _38: bool = Any.any_l ()
+  | & _39: Float64.t = Any.any_l ()
+  | & _40: UInt64.t = Any.any_l ()
+  | & _41: bool = Any.any_l ()
+  | & _42: UInt64.t = Any.any_l ()
+  | & _44: Opaque.ptr = Any.any_l ()
+  | & _45: UInt64.t = Any.any_l ()
+  | & _46: bool = Any.any_l () ])
+  [ return (result: ()) ->
+  {[@stop_split] [@expl:store_Simd4Lane ensures] ([@stop_split] [@expl:store ensures #0] [%#slib'23] Seq.length (Slice64.view dst.final)
+      = Seq.length (Slice64.view dst.current))
+    /\ ([@stop_split] [@expl:store ensures #1] [%#slib'24] forall k: int. 0 <= k /\ k < 4
+        -> Seq.get (Slice64.view dst.final) (UInt64.t'int base + k) = lane_at_Simd4Lane self k)
+    /\ ([@stop_split] [@expl:store ensures #2] [%#slib'25] forall i: int. 0 <= i
+        /\ i < Seq.length (Slice64.view dst.current) /\ (i < UInt64.t'int base \/ ge_log_Int i (UInt64.t'int base + 4))
+      -> Seq.get (Slice64.view dst.final) i = Seq.get (Slice64.view dst.current) i)}
+    (! return {result}) ]

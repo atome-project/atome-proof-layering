@@ -1,0 +1,20 @@
+# Rocq / Dune out-of-tree build artifacts (plus stray in-tree guards)
+rocq/_build/
+rocq/**/*.vo
+rocq/**/*.vok
+rocq/**/*.vos
+rocq/**/*.glob
+rocq/**/.*.aux
+rocq/**/.*.cache
+rocq/Makefile.coq*
+rocq/_CoqProject.bak
+
+# Rust exporter, Layer 2, and Layer 3 build outputs
+scripts/export_mox_k/target/
+layer2_rust/target/
+layer2_rust/.why3find/
+opgraph/target/
+opgraph/build/
+
+# Local editor configuration (contains machine-specific paths)
+.vscode/

@@ -1,0 +1,66 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 148 4 148 48 *)
+
+(* <ScalarLane as Lane> *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 149 8 149 17
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 149 8 149 26
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 140 15 140 38
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 141 14 141 41
+let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 142 14 142 47
+let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 143 14 143 14
+let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 115 8 115 14
+
+use creusot.prelude.Opaque
+use creusot.slice.Slice64
+use creusot.int.UInt64
+use creusot.float.Float64
+use creusot.prelude.MutBorrow
+use creusot.prelude.Any
+use seq.Seq
+use int.Int
+
+type t_ScalarLane = { f0: Float64.t }
+
+predicate resolve_refmut_slice_f64 [@inline:trivial] (_1: MutBorrow.t (Slice64.slice Float64.t)) = _1.final = _1.current
+
+meta "rewrite_def" predicate resolve_refmut_slice_f64
+
+function lane_at_ScalarLane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 114 4 114 36] (self: t_ScalarLane) (_k: int) : Float64.t
+ = [%#slib'5] self.f0
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+let store_ScalarLane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 148 4 148 48]
+  (self: t_ScalarLane) (dst: MutBorrow.t (Slice64.slice Float64.t)) (base: UInt64.t) (return (x: ())) =
+{[@stop_split] [@expl:store requires] [%#slib'1] UInt64.t'int base + 1 <= Seq.length (Slice64.view dst.current)}
+  (! bb0
+  [ bb0 = s0
+    [ s0 = [ &_17 <- base ] s1
+    | s1 = Opaque.fresh_ptr
+        (fun (_ptr: Opaque.ptr) -> -{Slice64.slice_ptr_len _ptr = Slice64.length dst.current}- [ &_18 <- _ptr ] s2)
+    | s2 = [ &_19 <- Slice64.slice_ptr_len _18 ] s3
+    | s3 = [ &_20 <- UInt64.lt _17 _19 ] s4
+    | s4 = {[@expl:index in bounds] [%#slib] _20} s5
+    | s5 = Slice64.set [%#slib'0] <Float64.t> {dst.current} {_17} {self.f0}
+        (fun (r: Slice64.slice Float64.t) -> [ &dst <- { dst with current = r } ] s6)
+    | s6 = -{resolve_refmut_slice_f64 dst}- s7
+    | s7 = return {_ret} ] ]
+  [ & _ret: () = Any.any_l ()
+  | & self: t_ScalarLane = self
+  | & dst: MutBorrow.t (Slice64.slice Float64.t) = dst
+  | & base: UInt64.t = base
+  | & _17: UInt64.t = Any.any_l ()
+  | & _18: Opaque.ptr = Any.any_l ()
+  | & _19: UInt64.t = Any.any_l ()
+  | & _20: bool = Any.any_l () ])
+  [ return (result: ()) ->
+  {[@stop_split] [@expl:store_ScalarLane ensures] ([@stop_split] [@expl:store ensures #0] [%#slib'2] Seq.length (Slice64.view dst.final)
+      = Seq.length (Slice64.view dst.current))
+    /\ ([@stop_split] [@expl:store ensures #1] [%#slib'3] Seq.get (Slice64.view dst.final) (UInt64.t'int base)
+      = lane_at_ScalarLane self 0)
+    /\ ([@stop_split] [@expl:store ensures #2] [%#slib'4] forall i: int. 0 <= i
+        /\ i < Seq.length (Slice64.view dst.current) /\ i <> UInt64.t'int base
+      -> Seq.get (Slice64.view dst.final) i = Seq.get (Slice64.view dst.current) i)}
+    (! return {result}) ]

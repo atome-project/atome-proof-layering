@@ -1,0 +1,10 @@
+{
+  "profile": [],
+  "proofs": {
+    "Coma": {
+      "vc_axpy_generic_ScalarLane": { "prover": "alt-ergo", "time": 0.031 },
+      "vc_axpy_generic_Simd4Lane": { "prover": "alt-ergo", "time": 0.029 },
+      "vc_axpy_simd_eq_scalar": { "prover": "z3", "time": 0.006 }
+    }
+  }
+}

@@ -1,0 +1,94 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 516 0 516 81 *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 517 4 517 44
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 518 4 518 43
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 512 11 512 57
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 513 11 513 11
+let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 514 10 514 64
+let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 515 10 515 10
+let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 349 11 349 31
+let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 350 10 350 33
+let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 351 10 351 10
+
+use creusot.prelude.MutBorrow
+use creusot.slice.Slice64
+use creusot.float.Float64
+use seq.Seq
+use creusot.prelude.Any
+use int.Int
+
+function fp_add [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 314 0 314 38] (_a: Float64.t) (_b: Float64.t) : Float64.t
+
+function fp_mul [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 326 0 326 38] (_a: Float64.t) (_b: Float64.t) : Float64.t
+
+let axpy_generic_ScalarLane (alpha: Float64.t) (x: Slice64.slice Float64.t) (y: MutBorrow.t (Slice64.slice Float64.t))
+  (return (x'0: ())) = {[@stop_split] [@expl:axpy_generic requires] [%#slib'5] Seq.length (Slice64.view x)
+  = Seq.length (Slice64.view y.current)}
+  any
+  [ return (result: ()) ->
+  {[@stop_split] [@expl:axpy_generic_ScalarLane ensures] ([@stop_split] [@expl:axpy_generic ensures #0] [%#slib'6] Seq.length (Slice64.view y.final)
+      = Seq.length (Slice64.view y.current))
+    /\ ([@stop_split] [@expl:axpy_generic ensures #1] [%#slib'7] forall i: int. 0 <= i
+        /\ i < Seq.length (Slice64.view y.current)
+      -> Seq.get (Slice64.view y.final) i
+      = fp_add (Seq.get (Slice64.view y.current) i) (fp_mul alpha (Seq.get (Slice64.view x) i)))}
+    (! return {result}) ]
+
+predicate resolve_refmut_slice_f64 [@inline:trivial] (_1: MutBorrow.t (Slice64.slice Float64.t)) = _1.final = _1.current
+
+meta "rewrite_def" predicate resolve_refmut_slice_f64
+
+let axpy_generic_Simd4Lane (alpha: Float64.t) (x: Slice64.slice Float64.t) (y: MutBorrow.t (Slice64.slice Float64.t))
+  (return (x'0: ())) = {[@stop_split] [@expl:axpy_generic requires] [%#slib'5] Seq.length (Slice64.view x)
+  = Seq.length (Slice64.view y.current)}
+  any
+  [ return (result: ()) ->
+  {[@stop_split] [@expl:axpy_generic_Simd4Lane ensures] ([@stop_split] [@expl:axpy_generic ensures #0] [%#slib'6] Seq.length (Slice64.view y.final)
+      = Seq.length (Slice64.view y.current))
+    /\ ([@stop_split] [@expl:axpy_generic ensures #1] [%#slib'7] forall i: int. 0 <= i
+        /\ i < Seq.length (Slice64.view y.current)
+      -> Seq.get (Slice64.view y.final) i
+      = fp_add (Seq.get (Slice64.view y.current) i) (fp_mul alpha (Seq.get (Slice64.view x) i)))}
+    (! return {result}) ]
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+let axpy_simd_eq_scalar [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 516 0 516 81]
+  (alpha: Float64.t) (x: Slice64.slice Float64.t) (ys: MutBorrow.t (Slice64.slice Float64.t))
+  (yv: MutBorrow.t (Slice64.slice Float64.t)) (return (x'0: ())) =
+{[@stop_split] [@expl:axpy_simd_eq_scalar requires] ([@stop_split] [@expl:axpy_simd_eq_scalar requires #0] [%#slib'1] Seq.length (Slice64.view x)
+      = Seq.length (Slice64.view ys.current)
+    /\ Seq.length (Slice64.view x) = Seq.length (Slice64.view yv.current))
+  /\ ([@stop_split] [@expl:axpy_simd_eq_scalar requires #1] [%#slib'2] forall i: int. 0 <= i
+      /\ i < Seq.length (Slice64.view x) -> Seq.get (Slice64.view ys.current) i = Seq.get (Slice64.view yv.current) i)}
+  (! bb0
+  [ bb0 = s0
+    [ s0 = MutBorrow.borrow_final <Slice64.slice Float64.t> {ys.current} {MutBorrow.get_id ys}
+        (fun (_bor: MutBorrow.t (Slice64.slice Float64.t)) ->
+          [ &_23 <- _bor ] [ &ys <- { ys with current = _bor.final } ] s1)
+    | s1 = axpy_generic_ScalarLane [%#slib] {alpha} {x} {_23} (fun (_x: ()) -> [ &_20 <- _x ] s2)
+    | s2 = -{resolve_refmut_slice_f64 ys}- s3
+    | s3 = MutBorrow.borrow_final <Slice64.slice Float64.t> {yv.current} {MutBorrow.get_id yv}
+        (fun (_bor: MutBorrow.t (Slice64.slice Float64.t)) ->
+          [ &_27 <- _bor ] [ &yv <- { yv with current = _bor.final } ] s4)
+    | s4 = axpy_generic_Simd4Lane [%#slib'0] {alpha} {x} {_27} (fun (_x: ()) -> [ &_24 <- _x ] s5)
+    | s5 = -{resolve_refmut_slice_f64 yv}- s6
+    | s6 = return {_ret} ] ]
+  [ & _ret: () = Any.any_l ()
+  | & alpha: Float64.t = alpha
+  | & x: Slice64.slice Float64.t = x
+  | & ys: MutBorrow.t (Slice64.slice Float64.t) = ys
+  | & yv: MutBorrow.t (Slice64.slice Float64.t) = yv
+  | & _20: () = Any.any_l ()
+  | & _23: MutBorrow.t (Slice64.slice Float64.t) = Any.any_l ()
+  | & _24: () = Any.any_l ()
+  | & _27: MutBorrow.t (Slice64.slice Float64.t) = Any.any_l () ])
+  [ return (result: ()) ->
+  {[@stop_split] [@expl:axpy_simd_eq_scalar ensures] ([@stop_split] [@expl:axpy_simd_eq_scalar ensures #0] [%#slib'3] Seq.length (Slice64.view ys.final)
+        = Seq.length (Slice64.view ys.current)
+      /\ Seq.length (Slice64.view yv.final) = Seq.length (Slice64.view yv.current))
+    /\ ([@stop_split] [@expl:axpy_simd_eq_scalar ensures #1] [%#slib'4] forall i: int. 0 <= i
+        /\ i < Seq.length (Slice64.view x) -> Seq.get (Slice64.view yv.final) i = Seq.get (Slice64.view ys.final) i)}
+    (! return {result}) ]

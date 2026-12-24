@@ -1,0 +1,26 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 125 4 125 28 *)
+
+(* <ScalarLane as Lane> *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 124 14 124 14
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 50 14 50 14
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 110 8 110 9
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 115 8 115 14
+
+use creusot.float.Float64
+use int.Int
+
+constant lanes_ScalarLane: int = [%#slib'1] 1
+
+type t_ScalarLane = { f0: Float64.t }
+
+function lane_at_ScalarLane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 114 4 114 36] (self: t_ScalarLane) (_k: int) : Float64.t
+ = [%#slib'2] self.f0
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+goal refines: forall x: Float64.t. forall result: t_ScalarLane. ([%#slib] forall k: int. 0 <= k /\ k < lanes_ScalarLane
+          -> lane_at_ScalarLane result k = x)
+      -> ([%#slib'0] forall k: int. 0 <= k /\ k < lanes_ScalarLane -> lane_at_ScalarLane result k = x)

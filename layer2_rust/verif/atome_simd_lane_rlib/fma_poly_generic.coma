@@ -1,0 +1,391 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 402 0 402 84 *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 403 12 403 19
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 404 12 404 22
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 405 13 405 24
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 406 13 406 24
+let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 407 13 407 24
+let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 408 16 408 23
+let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 416 14 416 21
+let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 417 10 417 15
+let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 414 16 414 16
+let%span slib'8 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 413 16 413 30
+let%span slib'9 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 412 16 412 32
+let%span slib'10 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 411 16 411 24
+let%span slib'11 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 418 17 418 30
+let%span slib'12 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 419 20 419 34
+let%span slib'13 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 420 18 420 35
+let%span slib'14 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 421 8 421 25
+let%span slib'15 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 422 8 422 14
+let%span slib'16 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 431 14 431 21
+let%span slib'17 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 429 16 429 16
+let%span slib'18 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 428 16 428 30
+let%span slib'19 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 427 16 427 32
+let%span slib'20 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 426 16 426 24
+let%span slib'21 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 433 17 433 39
+let%span slib'22 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 434 27 434 47
+let%span slib'23 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 434 49 434 69
+let%span slib'24 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 434 20 434 70
+let%span slib'25 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 435 32 435 52
+let%span slib'26 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 435 18 435 53
+let%span slib'27 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 436 8 436 25
+let%span slib'28 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 437 13 437 14
+let%span slib'29 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 437 8 437 14
+let%span slib'30 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 398 11 398 33
+let%span slib'31 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 399 10 399 37
+let%span slib'32 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 400 10 400 10
+let%span slib'33 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 130 15 130 38
+let%span slib'34 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 131 14 131 46
+let%span slib'35 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 124 14 124 14
+let%span slib'36 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 172 14 172 98
+let%span slib'37 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 140 15 140 38
+let%span slib'38 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 141 14 141 41
+let%span slib'39 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 142 14 142 47
+let%span slib'40 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 143 14 143 14
+let%span slib'41 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 54 15 54 50
+let%span slib'42 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 83 11 83 15
+let%span slib'43 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 83 17 83 24
+let%span slib'44 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 83 32 83 39
+let%span slib'45 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 63 13 63 17
+let%span slib'46 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 59 15 59 50
+let%span slib'47 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 115 8 115 14
+let%span slib'48 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 110 8 110 9
+let%span slib'49 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 45 14 45 38
+let%span slib'50 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 46 14 46 26
+let%span slib'51 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 51 24 51 28
+let%span slib'52 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 50 14 50 14
+let%span slib'53 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 56 41 56 45
+let%span slib'54 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 55 14 55 14
+let%span slib'55 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 83 50 83 54
+let%span slib'56 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 81 14 81 14
+let%span slib'57 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 60 14 60 41
+let%span slib'58 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 61 14 61 14
+let%span slib'59 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 62 14 62 14
+let%span sord = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/logic/ord.rs" 70 8 70 21
+let%span sord'0 = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/logic/ord.rs" 58 8 58 20
+let%span sslice = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/slice.rs" 335 18 335 22
+let%span swell_founded = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/logic/well_founded.rs" 43 8 43 33
+
+use creusot.slice.Slice64
+use creusot.float.Float64
+use creusot.int.UInt64
+use seq.Seq
+use creusot.prelude.MutBorrow
+use creusot.prelude.Any
+use int.Int
+
+let len_f64 (self: Slice64.slice Float64.t) (return (x: UInt64.t)) = any
+  [ return (result: UInt64.t) -> {[@stop_split] [@expl:len ensures] [%#sslice] Seq.length (Slice64.view self)
+    = UInt64.t'int result}
+    (! return {result}) ]
+
+predicate precondition_width (self: ()) (args: ())
+
+axiom precondition_fndef: forall args: () [precondition_width () args]. (let () = args in true)
+    -> precondition_width () args
+
+constant lanes_L [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 38 4 38 22] : int
+
+predicate ge_log_Int [@inline:trivial] (self: int) (other: int) = [%#sord] other <= self
+
+meta "rewrite_def" predicate ge_log_Int
+
+predicate postcondition_width (self: ()) (args: ()) (result: UInt64.t)
+
+axiom postcondition_fndef:
+  forall args: (), result: UInt64.t [postcondition_width () args result]. postcondition_width () args result
+    -> (let () = args in ([%#slib'49] UInt64.t'int result = lanes_L)
+    /\ ([%#slib'50] ge_log_Int (UInt64.t'int result) 1))
+
+predicate postcondition_once_width (self: ()) (args: ()) (result: UInt64.t) = postcondition_width self args result
+
+meta "rewrite_def" predicate postcondition_once_width
+
+let width_L (return (x: UInt64.t)) = {[@stop_split] [@expl:width requires] precondition_width () ()}
+  any
+  [ return (result: UInt64.t) -> {[@stop_split] [@expl:width ensures] postcondition_once_width () () result}
+    (! return {result}) ]
+
+type t_L
+
+predicate precondition_splat (self: ()) (args: Float64.t)
+
+axiom precondition_fndef'0: forall args: Float64.t [precondition_splat () args]. (let x = args in true)
+    -> precondition_splat () args
+
+predicate inv_L (_1: t_L)
+
+function lane_at_L [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 42 4 42 36] (self: t_L) (k: int) : Float64.t
+
+predicate postcondition_splat (self: ()) (args: Float64.t) (result: t_L)
+
+axiom postcondition_fndef'0:
+  forall args: Float64.t, result: t_L [postcondition_splat () args result]. postcondition_splat () args result
+    -> (let x = args in ([%#slib'51] inv_L result)
+    /\ ([%#slib'52] forall k: int. 0 <= k /\ k < lanes_L -> lane_at_L result k = x))
+
+predicate postcondition_once_splat (self: ()) (args: Float64.t) (result: t_L) = postcondition_splat self args result
+
+meta "rewrite_def" predicate postcondition_once_splat
+
+let splat_L (x: Float64.t) (return (x'0: t_L)) = {[@stop_split] [@expl:splat requires] precondition_splat () x}
+  any
+  [ return (result: t_L) -> {[@stop_split] [@expl:splat ensures] postcondition_once_splat () x result}
+    (! return {result}) ]
+
+predicate gt_log_Int [@inline:trivial] (self: int) (other: int) = [%#sord'0] other < self
+
+meta "rewrite_def" predicate gt_log_Int
+
+predicate well_founded_relation_Int [@inline:trivial] (self: int) (other: int) =
+  [%#swell_founded] ge_log_Int self 0 /\ gt_log_Int self other
+
+meta "rewrite_def" predicate well_founded_relation_Int
+
+function fp_fma [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 332 0 332 47] (_a: Float64.t) (_b: Float64.t) (_c: Float64.t) : Float64.t
+
+type tup2_ref_slice_f64_usize = { f0: Slice64.slice Float64.t; f1: UInt64.t }
+
+predicate precondition_load (self: ()) (args: tup2_ref_slice_f64_usize)
+
+axiom precondition_fndef'1:
+  forall args: tup2_ref_slice_f64_usize [precondition_load () args]. (let {f0 = src; f1 = base} = args in [%#slib'41] UInt64.t'int base
+        + lanes_L
+      <= Seq.length (Slice64.view src)) -> precondition_load () args
+
+predicate postcondition_load (self: ()) (args: tup2_ref_slice_f64_usize) (result: t_L)
+
+axiom postcondition_fndef'1:
+  forall args: tup2_ref_slice_f64_usize, result: t_L [postcondition_load () args result]. postcondition_load () args result
+    -> (let {f0 = src; f1 = base} = args in ([%#slib'53] inv_L result)
+    /\ ([%#slib'54] forall k: int. 0 <= k /\ k < lanes_L
+      -> lane_at_L result k = Seq.get (Slice64.view src) (UInt64.t'int base + k)))
+
+predicate postcondition_once_load (self: ()) (args: tup2_ref_slice_f64_usize) (result: t_L) =
+  postcondition_load self args result
+
+meta "rewrite_def" predicate postcondition_once_load
+
+let load_L (src: Slice64.slice Float64.t) (base: UInt64.t) (return (x: t_L)) =
+{[@stop_split] [@expl:load requires] precondition_load () { f0 = src; f1 = base }}
+  any
+  [ return (result: t_L) -> {[@stop_split] [@expl:load ensures] postcondition_once_load () { f0 = src;
+                                                                                             f1 = base } result}
+    (! return {result}) ]
+
+type tup3_L_L_L = { f0'0: t_L; f1'0: t_L; f2'0: t_L }
+
+predicate precondition_fma (self: ()) (args: tup3_L_L_L)
+
+axiom precondition_fndef'2:
+  forall args: tup3_L_L_L [precondition_fma () args]. (let {f0'0 = self; f1'0 = mul_rhs; f2'0 = add_rhs} = args in ([%#slib'42] inv_L self)
+      /\ ([%#slib'43] inv_L mul_rhs) /\ ([%#slib'44] inv_L add_rhs)) -> precondition_fma () args
+
+predicate postcondition_fma (self: ()) (args: tup3_L_L_L) (result: t_L)
+
+axiom postcondition_fndef'2:
+  forall args: tup3_L_L_L, result: t_L [postcondition_fma () args result]. postcondition_fma () args result
+    -> (let {f0'0 = self; f1'0 = mul_rhs; f2'0 = add_rhs} = args in ([%#slib'55] inv_L result)
+    /\ ([%#slib'56] forall k: int. 0 <= k /\ k < lanes_L
+      -> lane_at_L result k = fp_fma (lane_at_L self k) (lane_at_L mul_rhs k) (lane_at_L add_rhs k)))
+
+predicate postcondition_once_fma (self: ()) (args: tup3_L_L_L) (result: t_L) = postcondition_fma self args result
+
+meta "rewrite_def" predicate postcondition_once_fma
+
+let fma_L (self: t_L) (mul_rhs: t_L) (add_rhs: t_L) (return (x: t_L)) =
+{[@stop_split] [@expl:fma requires] precondition_fma () { f0'0 = self; f1'0 = mul_rhs; f2'0 = add_rhs }}
+  any
+  [ return (result: t_L) -> {[@stop_split] [@expl:fma ensures] postcondition_once_fma () { f0'0 = self;
+                                                                                           f1'0 = mul_rhs;
+                                                                                           f2'0 = add_rhs } result}
+    (! return {result}) ]
+
+type tup3_L_refmut_slice_f64_usize = { f0'1: t_L; f1'1: MutBorrow.t (Slice64.slice Float64.t); f2'1: UInt64.t }
+
+predicate precondition_store (self: ()) (args: tup3_L_refmut_slice_f64_usize)
+
+axiom precondition_fndef'3:
+  forall args: tup3_L_refmut_slice_f64_usize [precondition_store () args]. (let {f0'1 = self; f1'1 = dst; f2'1 = base} = args in ([%#slib'45] inv_L self)
+      /\ ([%#slib'46] UInt64.t'int base + lanes_L <= Seq.length (Slice64.view dst.current)))
+    -> precondition_store () args
+
+predicate postcondition_store (self: ()) (args: tup3_L_refmut_slice_f64_usize) (result: ())
+
+axiom postcondition_fndef'3:
+  forall args: tup3_L_refmut_slice_f64_usize, result: () [postcondition_store () args result]. postcondition_store () args result
+    -> (let {f0'1 = self; f1'1 = dst; f2'1 = base} = args in ([%#slib'57] Seq.length (Slice64.view dst.final)
+      = Seq.length (Slice64.view dst.current))
+    /\ ([%#slib'58] forall k: int. 0 <= k /\ k < lanes_L
+        -> Seq.get (Slice64.view dst.final) (UInt64.t'int base + k) = lane_at_L self k)
+    /\ ([%#slib'59] forall i: int. 0 <= i
+        /\ i < Seq.length (Slice64.view dst.current)
+        /\ (i < UInt64.t'int base \/ ge_log_Int i (UInt64.t'int base + lanes_L))
+      -> Seq.get (Slice64.view dst.final) i = Seq.get (Slice64.view dst.current) i))
+
+predicate postcondition_once_store (self: ()) (args: tup3_L_refmut_slice_f64_usize) (result: ()) =
+  postcondition_store self args result
+
+meta "rewrite_def" predicate postcondition_once_store
+
+let store_L (self: t_L) (dst: MutBorrow.t (Slice64.slice Float64.t)) (base: UInt64.t) (return (x: ())) =
+{[@stop_split] [@expl:store requires] precondition_store () { f0'1 = self; f1'1 = dst; f2'1 = base }}
+  any
+  [ return (result: ()) -> {[@stop_split] [@expl:store ensures] postcondition_once_store () { f0'1 = self;
+                                                                                              f1'1 = dst;
+                                                                                              f2'1 = base } result}
+    (! return {result}) ]
+
+type t_ScalarLane = { f0'2: Float64.t }
+
+function lane_at_ScalarLane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 114 4 114 36] (self: t_ScalarLane) (_k: int) : Float64.t
+ = [%#slib'47] self.f0'2
+
+let load_ScalarLane (src: Slice64.slice Float64.t) (base: UInt64.t) (return (x: t_ScalarLane)) =
+{[@stop_split] [@expl:load requires] [%#slib'33] UInt64.t'int base + 1 <= Seq.length (Slice64.view src)}
+  any
+  [ return (result: t_ScalarLane) -> {[@stop_split] [@expl:load ensures] [%#slib'34] lane_at_ScalarLane result 0
+    = Seq.get (Slice64.view src) (UInt64.t'int base)}
+    (! return {result}) ]
+
+constant lanes_ScalarLane: int = [%#slib'48] 1
+
+let splat_ScalarLane (x: Float64.t) (return (x'0: t_ScalarLane)) = any
+  [ return (result: t_ScalarLane) -> {[@stop_split] [@expl:splat ensures] [%#slib'35] forall k: int. 0 <= k
+        /\ k < lanes_ScalarLane -> lane_at_ScalarLane result k = x}
+    (! return {result}) ]
+
+let fma_ScalarLane (self: t_ScalarLane) (mul_rhs: t_ScalarLane) (add_rhs: t_ScalarLane) (return (x: t_ScalarLane)) = any
+  [ return (result: t_ScalarLane) -> {[@stop_split] [@expl:fma ensures] [%#slib'36] lane_at_ScalarLane result 0
+    = fp_fma (lane_at_ScalarLane self 0) (lane_at_ScalarLane mul_rhs 0) (lane_at_ScalarLane add_rhs 0)}
+    (! return {result}) ]
+
+let store_ScalarLane (self: t_ScalarLane) (dst: MutBorrow.t (Slice64.slice Float64.t)) (base: UInt64.t)
+  (return (x: ())) = {[@stop_split] [@expl:store requires] [%#slib'37] UInt64.t'int base + 1
+  <= Seq.length (Slice64.view dst.current)}
+  any
+  [ return (result: ()) ->
+  {[@stop_split] [@expl:store_ScalarLane ensures] ([@stop_split] [@expl:store ensures #0] [%#slib'38] Seq.length (Slice64.view dst.final)
+      = Seq.length (Slice64.view dst.current))
+    /\ ([@stop_split] [@expl:store ensures #1] [%#slib'39] Seq.get (Slice64.view dst.final) (UInt64.t'int base)
+      = lane_at_ScalarLane self 0)
+    /\ ([@stop_split] [@expl:store ensures #2] [%#slib'40] forall i: int. 0 <= i
+        /\ i < Seq.length (Slice64.view dst.current) /\ i <> UInt64.t'int base
+      -> Seq.get (Slice64.view dst.final) i = Seq.get (Slice64.view dst.current) i)}
+    (! return {result}) ]
+
+predicate resolve_refmut_slice_f64 [@inline:trivial] (_1: MutBorrow.t (Slice64.slice Float64.t)) = _1.final = _1.current
+
+meta "rewrite_def" predicate resolve_refmut_slice_f64
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+let fma_poly_generic_L [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 402 0 402 84]
+  (a: Float64.t) (b: Float64.t) (c: Float64.t) (x: Slice64.slice Float64.t) (out: MutBorrow.t (Slice64.slice Float64.t))
+  (return (x'0: ())) = {[@stop_split] [@expl:fma_poly_generic requires] [%#slib'30] Seq.length (Slice64.view x)
+  = Seq.length (Slice64.view out.current)}
+  (! bb0
+  [ bb0 = s0
+    [ s0 = len_f64 [%#slib] {x} (fun (_x: UInt64.t) -> [ &n <- _x ] s1)
+    | s1 = width_L [%#slib'0] (fun (_x: UInt64.t) -> [ &w <- _x ] s2)
+    | s2 = splat_L [%#slib'1] {a} (fun (_x: t_L) -> [ &va <- _x ] s3)
+    | s3 = splat_L [%#slib'2] {b} (fun (_x: t_L) -> [ &vb <- _x ] s4)
+    | s4 = splat_L [%#slib'3] {c} (fun (_x: t_L) -> [ &vc <- _x ] s5)
+    | s5 = [ &i <- [%#slib'4] (0: UInt64.t) ] s6
+    | s6 = [ &_old <- out.final ] s7
+    | s7 = bb6 ]
+  | bb6 = bb6invariant
+    [ bb6 = {[@expl:loop variant] well_founded_relation_Int variant_old_bb6 ([%#slib'5] UInt64.t'int n
+      - UInt64.t'int i)}
+      bb6invariant
+    | bb6invariant = {[@expl:inferred invariant: unchanged value] _old = out.final}
+      {[@expl:loop invariant #0] [%#slib'10] UInt64.t'int i <= UInt64.t'int n}
+      {[@expl:loop invariant #1] [%#slib'9] Seq.length (Slice64.view out.current) = UInt64.t'int n}
+      {[@expl:loop invariant #2] [%#slib'8] Seq.length (Slice64.view x) = UInt64.t'int n}
+      {[@expl:loop invariant #3] [%#slib'7] forall j: int. 0 <= j /\ j < UInt64.t'int i
+        -> Seq.get (Slice64.view out.current) j
+        = fp_fma (Seq.get (Slice64.view x) j) (fp_fma (Seq.get (Slice64.view x) j) a b) c}
+      (! [ &variant_old_bb6 <- [%#slib'5] UInt64.t'int n - UInt64.t'int i ] s0)
+      [ s0 = UInt64.sub [%#slib'6] {n} {i} (fun (_x: UInt64.t) -> [ &_50 <- _x ] s1)
+      | s1 = [ &_49 <- UInt64.ge _50 w ] s2
+      | s2 = any [ br0 -> {_49 = false} (! bb13) | br1 -> {_49} (! bb8) ] ]
+      [ bb8 = s0
+        [ s0 = load_L [%#slib'11] {x} {i} (fun (_x: t_L) -> [ &vx <- _x ] s1)
+        | s1 = fma_L [%#slib'12] {vx} {va} {vb} (fun (_x: t_L) -> [ &inner <- _x ] s2)
+        | s2 = fma_L [%#slib'13] {vx} {inner} {vc} (fun (_x: t_L) -> [ &res <- _x ] s3)
+        | s3 = MutBorrow.borrow_mut <Slice64.slice Float64.t> {out.current}
+            (fun (_bor: MutBorrow.t (Slice64.slice Float64.t)) ->
+              [ &_67 <- _bor ] [ &out <- { out with current = _bor.final } ] s4)
+        | s4 = store_L [%#slib'14] {res} {_67} {i} (fun (_x: ()) -> [ &_65 <- _x ] s5)
+        | s5 = UInt64.add [%#slib'15] {i} {w} (fun (_x: UInt64.t) -> [ &i <- _x ] s6)
+        | s6 = bb6 ] ] ]
+  | bb13 = s0 [ s0 = [ &_old'0 <- out.final ] s1 | s1 = bb14 ]
+  | bb14 = bb14invariant
+    [ bb14 = {[@expl:loop variant] well_founded_relation_Int variant_old_bb14 ([%#slib'16] UInt64.t'int n
+      - UInt64.t'int i)}
+      bb14invariant
+    | bb14invariant = {[@expl:inferred invariant: unchanged value] _old'0 = out.final}
+      {[@expl:loop invariant #0] [%#slib'20] UInt64.t'int i <= UInt64.t'int n}
+      {[@expl:loop invariant #1] [%#slib'19] Seq.length (Slice64.view out.current) = UInt64.t'int n}
+      {[@expl:loop invariant #2] [%#slib'18] Seq.length (Slice64.view x) = UInt64.t'int n}
+      {[@expl:loop invariant #3] [%#slib'17] forall j: int. 0 <= j /\ j < UInt64.t'int i
+        -> Seq.get (Slice64.view out.current) j
+        = fp_fma (Seq.get (Slice64.view x) j) (fp_fma (Seq.get (Slice64.view x) j) a b) c}
+      (! [ &variant_old_bb14 <- [%#slib'16] UInt64.t'int n - UInt64.t'int i ] s0)
+      [ s0 = [ &_91 <- UInt64.lt i n ] s1 | s1 = any [ br0 -> {_91 = false} (! bb24) | br1 -> {_91} (! bb16) ] ]
+      [ bb16 = s0
+        [ s0 = load_ScalarLane [%#slib'21] {x} {i} (fun (_x: t_ScalarLane) -> [ &sx <- _x ] s1)
+        | s1 = splat_ScalarLane [%#slib'22] {a} (fun (_x: t_ScalarLane) -> [ &_99 <- _x ] s2)
+        | s2 = splat_ScalarLane [%#slib'23] {b} (fun (_x: t_ScalarLane) -> [ &_101 <- _x ] s3)
+        | s3 = fma_ScalarLane [%#slib'24] {sx} {_99} {_101} (fun (_x: t_ScalarLane) -> [ &inner'0 <- _x ] s4)
+        | s4 = splat_ScalarLane [%#slib'25] {c} (fun (_x: t_ScalarLane) -> [ &_106 <- _x ] s5)
+        | s5 = fma_ScalarLane [%#slib'26] {sx} {inner'0} {_106} (fun (_x: t_ScalarLane) -> [ &res'0 <- _x ] s6)
+        | s6 = MutBorrow.borrow_mut <Slice64.slice Float64.t> {out.current}
+            (fun (_bor: MutBorrow.t (Slice64.slice Float64.t)) ->
+              [ &_110 <- _bor ] [ &out <- { out with current = _bor.final } ] s7)
+        | s7 = store_ScalarLane [%#slib'27] {res'0} {_110} {i} (fun (_x: ()) -> [ &_108 <- _x ] s8)
+        | s8 = UInt64.add [%#slib'29] {i} {[%#slib'28] (1: UInt64.t)} (fun (_x: UInt64.t) -> [ &i <- _x ] s9)
+        | s9 = bb14 ] ] ]
+  | bb24 = s0 [ s0 = -{resolve_refmut_slice_f64 out}- s1 | s1 = return {_ret} ] ]
+  [ & _ret: () = Any.any_l ()
+  | & a: Float64.t = a
+  | & b: Float64.t = b
+  | & c: Float64.t = c
+  | & x: Slice64.slice Float64.t = x
+  | & out: MutBorrow.t (Slice64.slice Float64.t) = out
+  | & n: UInt64.t = Any.any_l ()
+  | & w: UInt64.t = Any.any_l ()
+  | & va: t_L = Any.any_l ()
+  | & vb: t_L = Any.any_l ()
+  | & vc: t_L = Any.any_l ()
+  | & i: UInt64.t = Any.any_l ()
+  | & _49: bool = Any.any_l ()
+  | & _50: UInt64.t = Any.any_l ()
+  | & vx: t_L = Any.any_l ()
+  | & inner: t_L = Any.any_l ()
+  | & res: t_L = Any.any_l ()
+  | & _65: () = Any.any_l ()
+  | & _67: MutBorrow.t (Slice64.slice Float64.t) = Any.any_l ()
+  | & _91: bool = Any.any_l ()
+  | & sx: t_ScalarLane = Any.any_l ()
+  | & inner'0: t_ScalarLane = Any.any_l ()
+  | & _99: t_ScalarLane = Any.any_l ()
+  | & _101: t_ScalarLane = Any.any_l ()
+  | & res'0: t_ScalarLane = Any.any_l ()
+  | & _106: t_ScalarLane = Any.any_l ()
+  | & _108: () = Any.any_l ()
+  | & _110: MutBorrow.t (Slice64.slice Float64.t) = Any.any_l ()
+  | & _old: Slice64.slice Float64.t = Any.any_l ()
+  | & _old'0: Slice64.slice Float64.t = Any.any_l ()
+  | & variant_old_bb6: int = Any.any_l ()
+  | & variant_old_bb14: int = Any.any_l () ])
+  [ return (result: ()) ->
+  {[@stop_split] [@expl:fma_poly_generic_L ensures] ([@stop_split] [@expl:fma_poly_generic ensures #0] [%#slib'31] Seq.length (Slice64.view out.final)
+      = Seq.length (Slice64.view out.current))
+    /\ ([@stop_split] [@expl:fma_poly_generic ensures #1] [%#slib'32] forall i: int. 0 <= i
+        /\ i < Seq.length (Slice64.view x)
+      -> Seq.get (Slice64.view out.final) i
+      = fp_fma (Seq.get (Slice64.view x) i) (fp_fma (Seq.get (Slice64.view x) i) a b) c)}
+    (! return {result}) ]
