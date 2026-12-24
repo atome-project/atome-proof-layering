@@ -2,7 +2,9 @@
 //! Standalone generator exporting bit-exact `(mantissa, exponent)` pairs (`v = m * 2^e`)
 //! for all 64 x 10 Carbajo (2001) fresh-MOX Chebyshev coefficients (`x_stoich = 0.02`,
 //! `p_porosity = 0.05`, `bu = 0.0`) into `rocq/theories/MoxKCoeffs.v` so Rocq checks the
-//! exact IEEE-754 bit patterns used in Rust.
+//! exact IEEE-754 bit patterns used in Rust. Uses pure-Rust `libm`
+//! (`default-features = false`) for bit-identical output across macOS/Linux
+//! and x86_64/arm64.
 //!
 //! Usage:
 //!   cargo run --manifest-path scripts/export_mox_k/Cargo.toml            # regenerate
@@ -39,7 +41,8 @@ fn eval_mox_k_analytic(t_k: f64) -> f64 {
     let a_x = (57.0 / 20.0) * X_STOICH + (7.0 / 200.0);
     let c_x = (-143.0 / 200_000.0) * X_STOICH + (143.0 / 500_000.0);
     let phonon = (11_579.0 / 10_000.0) / (a_x + c_x * t_k);
-    let elec = 234_340_000_000.0 * (-16_350.0 / t_k).exp() / (t_k * t_k * t_k.sqrt());
+    let elec =
+        234_340_000_000.0 * libm::exp(-16_350.0 / t_k) / (t_k * t_k * libm::sqrt(t_k));
     (phonon + elec) * f_por
 }
 
@@ -69,7 +72,7 @@ fn verify_roundtrip(v: f64, m: i64, e: i32) {
         assert_eq!(m, 0);
         return;
     }
-    let recon = (m as f64) * 2.0_f64.powi(e);
+    let recon = libm::ldexp(m as f64, e);
     assert_eq!(
         v.to_bits(),
         recon.to_bits(),
@@ -97,7 +100,7 @@ fn build_coeffs_exact() -> [[f64; DEG_P1]; N_PANELS] {
     let mut nodes = [0.0_f64; DEG_P1];
     for (j, slot) in nodes.iter_mut().enumerate() {
         let jf = f64::from(u32::try_from(j).unwrap_or(0));
-        *slot = (pi * (jf + 0.5) / 10.0).cos();
+        *slot = libm::cos(pi * (jf + 0.5) / 10.0);
     }
     for (seg, seg_c) in coeffs.iter_mut().enumerate() {
         let sf = f64::from(u32::try_from(seg).unwrap_or(0));
@@ -116,7 +119,7 @@ fn build_coeffs_exact() -> [[f64; DEG_P1]; N_PANELS] {
             let mut sum = 0.0_f64;
             for (j, &fv) in fvals.iter().enumerate() {
                 let jf = f64::from(u32::try_from(j).unwrap_or(0));
-                sum += fv * (pi * kf * (jf + 0.5) / 10.0).cos();
+                sum += fv * libm::cos(pi * kf * (jf + 0.5) / 10.0);
             }
             *ck = if k == 0 { 0.1 * sum } else { 0.2 * sum };
         }

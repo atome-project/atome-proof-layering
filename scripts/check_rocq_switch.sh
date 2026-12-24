@@ -16,11 +16,11 @@ if [[ ! -f "${LOCK_FILE}" ]]; then
 fi
 
 SWITCH_ARGS=()
-if opam switch list --short 2>/dev/null | grep -qx "${ROCQ_SWITCH}"; then
+if opam switch list --color=never --short 2>/dev/null | grep -qx "${ROCQ_SWITCH}"; then
   SWITCH_ARGS=(--switch="${ROCQ_SWITCH}")
 fi
 
-INSTALLED_OUT="$(opam list "${SWITCH_ARGS[@]}" --installed --short --columns=name,version)"
+INSTALLED_OUT="$(opam list "${SWITCH_ARGS[@]}" --color=never --installed --short --columns=name,version)"
 
 python3 - "${LOCK_FILE}" "${INSTALLED_OUT}" <<'PY'
 import pathlib
@@ -58,6 +58,7 @@ for tok in re.findall(r'"([^"]+)"', m_inst.group(1)):
 
 installed = {}
 for line in installed_lines:
+    line = re.sub(r"\x1b\[[0-9;]*m", "", line)
     parts = line.split()
     if len(parts) >= 2 and parts[0] in tracked:
         installed[parts[0]] = parts[1]

@@ -58,7 +58,7 @@ export-mox-k-check:
 rocq:
 	@if command -v dune >/dev/null 2>&1 && command -v rocq >/dev/null 2>&1; then \
 		cd rocq && dune build; \
-	elif command -v opam >/dev/null 2>&1 && opam switch list --short 2>/dev/null | grep -qx "$(ROCQ_SWITCH)"; then \
+	elif command -v opam >/dev/null 2>&1 && opam switch list --color=never --short 2>/dev/null | grep -qx "$(ROCQ_SWITCH)"; then \
 		cd rocq && opam exec --switch="$(ROCQ_SWITCH)" -- dune build; \
 	else \
 		echo "error: neither 'dune'+'rocq' in PATH nor opam switch '$(ROCQ_SWITCH)' found."; \

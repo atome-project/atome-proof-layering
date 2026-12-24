@@ -381,7 +381,8 @@ eval_dot3_once(const std::vector<unsigned>& perm, const int n)
         const atome::int64_t idx = static_cast<atome::int64_t>(blockIdx.x)
                                        * 256
                                    + tid;
-        atome::f64           l0 = 0.0, l1 = 0.0, l2 = 0.0;
+
+        atome::f64 l0 = 0.0, l1 = 0.0, l2 = 0.0;
         if (idx < n) {
             const atome::f64 av = a[idx];
             const atome::f64 bv = b[idx];

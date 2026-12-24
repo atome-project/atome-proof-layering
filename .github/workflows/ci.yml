@@ -46,10 +46,26 @@ jobs:
         with:
           opam-pin: false
           ocaml-compiler: 5.3.0
-          dune-cache: true
       - name: Install system dependencies for Rocq/Flocq opam depexts
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgmp-dev pkg-config clang
+      - name: Check Rocq opam switch cache
+        id: check-rocq-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: _opam
+          key: rocq-opam-${{ runner.os }}-5.3.0-${{ hashFiles('rocq/atome-rocq.opam.switch') }}
+          lookup-only: true
+      - name: Clear base _opam before restoring full Rocq switch cache
+        if: steps.check-rocq-cache.outputs.cache-hit == 'true'
+        run: rm -rf _opam
+      - name: Cache installed Rocq/Flocq/Interval opam switch
+        id: cache-rocq
+        uses: actions/cache@v5
+        with:
+          path: _opam
+          key: rocq-opam-${{ runner.os }}-5.3.0-${{ hashFiles('rocq/atome-rocq.opam.switch') }}
       - name: Install exact versions parsed from rocq/atome-rocq.opam.switch
+        if: steps.cache-rocq.outputs.cache-hit != 'true'
         run: |
           opam repo add --all-switches --set-default coq-released https://rocq-prover.org/opam/released
           PKGS="$(python3 - <<'PY'
@@ -70,7 +86,7 @@ jobs:
           PY
           )"
           echo "Installing locked packages: ${PKGS}"
-          opam install --yes ${PKGS}
+          opam install --yes --jobs="$(nproc)" ${PKGS}
       - name: Verify installed opam versions match rocq/atome-rocq.opam.switch
         run: opam exec -- make check-rocq-switch
       - name: Build Rocq proofs out-of-tree (Dune) & audit 54 headline theorems

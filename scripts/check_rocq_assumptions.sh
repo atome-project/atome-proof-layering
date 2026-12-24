@@ -25,7 +25,7 @@ run_rocq_compile() {
     rocq compile -Q "${BUILD_THEORIES}" AtomeProof "${vfile}"
   elif command -v coqc >/dev/null 2>&1; then
     coqc -Q "${BUILD_THEORIES}" AtomeProof "${vfile}"
-  elif command -v opam >/dev/null 2>&1 && opam switch list --short 2>/dev/null | grep -qx "${ROCQ_SWITCH}"; then
+  elif command -v opam >/dev/null 2>&1 && opam switch list --color=never --short 2>/dev/null | grep -qx "${ROCQ_SWITCH}"; then
     opam exec --switch="${ROCQ_SWITCH}" -- sh -c \
       "if command -v rocq >/dev/null 2>&1; then rocq compile -Q '${BUILD_THEORIES}' AtomeProof '${vfile}'; else coqc -Q '${BUILD_THEORIES}' AtomeProof '${vfile}'; fi"
   else
