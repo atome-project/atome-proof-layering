@@ -16,7 +16,7 @@ jobs:
     name: Fast Hygiene, Axiom & Layer 2 Rust Checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Check shell script syntax
         run: bash -n scripts/*.sh
       - name: Strict Rocq axiom & Qed. scan
@@ -40,13 +40,15 @@ jobs:
     name: Rocq 9.3.1 / Flocq / Interval Replay & Switch-Lock Audit
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Set up opam
         uses: ocaml/setup-ocaml@v3
         with:
           opam-pin: false
           ocaml-compiler: 5.3.0
           dune-cache: true
+      - name: Install system dependencies for Rocq/Flocq opam depexts
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgmp-dev pkg-config clang
       - name: Install exact versions parsed from rocq/atome-rocq.opam.switch
         run: |
           opam repo add --all-switches --set-default coq-released https://rocq-prover.org/opam/released
@@ -81,7 +83,7 @@ jobs:
     name: MoxKCoeffs Freshness & ExprDag Op-Graph
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
@@ -100,14 +102,14 @@ jobs:
     env:
       KANI_VERSION: 0.68.0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - name: Install stable Rust toolchain for Kani CLI
         uses: dtolnay/rust-toolchain@master
         with:
           toolchain: stable
       - name: Cache Kani verifier and CBMC bundle
         id: cache-kani
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/.cargo/bin/cargo-kani
@@ -121,7 +123,7 @@ jobs:
           cargo kani setup
       - name: Run all Kani harnesses in layer2_rust/
         working-directory: layer2_rust
-        run: cargo kani --workspace --output-format terse
+        run: cargo +stable kani --workspace --output-format terse
 
   # Single required aggregator check for branch protection covering every CI-runnable
   # target in `make check-all`. (Creusot Why3 replay runs locally via `make layer2`
