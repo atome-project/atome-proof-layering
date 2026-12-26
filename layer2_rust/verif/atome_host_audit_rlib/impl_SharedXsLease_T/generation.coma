@@ -1,9 +1,9 @@
-(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 405 4 405 35 *)
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 458 4 458 35 *)
 
 (* SharedXsLease<'t, T> *)
 
-let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 405 23 405 27
-let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 403 14 403 39
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 458 23 458 27
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 456 14 456 39
 let%span sinvariant = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/invariant.rs" 90 8 90 18
 let%span sseq = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/logic/seq.rs" 693 20 693 20
 let%span sslice = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/slice.rs" 20 20 20 30
@@ -69,7 +69,7 @@ meta "compute_max_steps" 1000000
 
 meta "select_lsinst" "all"
 
-let generation_T [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 405 4 405 35]
+let generation_T [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 458 4 458 35]
   (self: t_SharedXsLease_T) (return (x: UInt64.t)) =
 {[@stop_split] [@expl:generation 'self' type invariant] [%#slib] inv_ref_SharedXsLease_T self}
   (! bb0

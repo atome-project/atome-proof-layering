@@ -1,11 +1,11 @@
-(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 156 4 156 41 *)
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 209 4 209 41 *)
 
 (* WithinGroupStorage<F, C> *)
 
-let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 158 73 158 86
-let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 156 27 156 31
-let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 154 14 154 43
-let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 128 12 131 13
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 211 73 211 86
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 209 27 209 31
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 207 14 207 43
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 181 12 184 13
 let%span svec = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/vec.rs" 115 18 115 40
 let%span svec'0 = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/vec.rs" 18 14 18 41
 let%span svec'1 = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/vec.rs" 89 20 89 30
@@ -141,7 +141,7 @@ predicate inv_ref_WithinGroupStorage_F_C [@inline:trivial] (_1: t_WithinGroupSto
 
 meta "rewrite_def" predicate inv_ref_WithinGroupStorage_F_C
 
-function compact_len_F [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 126 4 126 36] (self: t_WithinGroupStorage_F_C) : int
+function compact_len_F [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 179 4 179 36] (self: t_WithinGroupStorage_F_C) : int
  = [%#slib'2] match self with
     | Full _ compact -> Seq.length (view_Vec_C_Global compact)
     | SteadyCompact compact -> Seq.length (view_Vec_C_Global compact)
@@ -151,7 +151,7 @@ meta "compute_max_steps" 1000000
 
 meta "select_lsinst" "all"
 
-let compact_groups_F [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 156 4 156 41]
+let compact_groups_F [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 209 4 209 41]
   (self: t_WithinGroupStorage_F_C) (return (x: UInt64.t)) =
 {[@stop_split] [@expl:compact_groups 'self' type invariant] [%#slib'0] inv_ref_WithinGroupStorage_F_C self}
   (! bb0

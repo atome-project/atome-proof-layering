@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MIT
-//! Integration tests compiling local `.cu` kernels against
-//! `opgraph/cpp/expr_dag.h` with `-ffp-contract=off -Wall -Wextra -Werror`
-//! and checking exact canonical DAG equality against Rust mirrors.
+//! Integration tests compiling local CUDA `.cu` kernels (`cram16_batched.cu`,
+//! `cmfd_resident.cu`) against `opgraph/cpp/expr_dag.h` via `clang++` with
+//! `-std=c++20 -O2 -ffp-contract=off -Wall -Wextra -Werror` and verifying:
+//!
+//! 1. Bit-for-bit canonical topological DAG equality (`sexpr`) and concrete
+//!    branch-decision trace parity (`branch_trace`) against pure Rust mirrors.
+//! 2. CTA arrival-order invariance across all `24` `S_4` (`grid=4`) and `16`
+//!    `grid=6` schedules driven by the reusable `CtaPool` in `opgraph_harness.cpp`.
+//! 3. Negative-mutation sensitivity (`3` toy + `3` live `.cu` mirror faults + `1`
+//!    branch-trace divergence = `7/7` caught).
 
 #![allow(
     clippy::unwrap_used,
@@ -11,9 +18,10 @@
 )]
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock, PoisonError};
+use std::time::SystemTime;
 
 use atome_opgraph::{
     Real64, blocked_dot3_mirror, branch_trace, cmfd_fission_mirror,
@@ -23,8 +31,20 @@ use atome_opgraph::{
 
 // - functions section                                                                - //
 
-/// Compiles `opgraph/cpp/opgraph_harness.cpp` once per test binary against the local
-/// `opgraph/cpp/kernels` directory and returns the binary path.
+/// Returns `true` when `bin` exists and is strictly newer than every `source`.
+fn binary_is_fresh(bin: &Path, sources: &[PathBuf]) -> bool {
+    let Ok(bin_mtime) = std::fs::metadata(bin).and_then(|m| m.modified()) else {
+        return false;
+    };
+    sources.iter().all(|src| {
+        std::fs::metadata(src)
+            .and_then(|m| m.modified())
+            .is_ok_and(|src_mtime: SystemTime| bin_mtime >= src_mtime)
+    })
+}
+
+/// Compiles `opgraph/cpp/opgraph_harness.cpp` once per test binary (or reuses the
+/// existing binary when newer than all headers and local `.cu` kernel sources).
 fn build_harness() -> PathBuf {
     static BIN: OnceLock<PathBuf> = OnceLock::new();
     BIN.get_or_init(|| {
@@ -40,6 +60,15 @@ fn build_harness() -> PathBuf {
         let bin = build_dir.join("opgraph_harness");
         let cpp = root.join("cpp/opgraph_harness.cpp");
         let inc_cpp = root.join("cpp");
+        let sources = [
+            cpp.clone(),
+            inc_cpp.join("expr_dag.h"),
+            kernels.join("cram16_batched.cu"),
+            kernels.join("cmfd_resident.cu"),
+        ];
+        if binary_is_fresh(&bin, &sources) {
+            return bin;
+        }
         let status = Command::new("clang++")
             .args([
                 "-std=c++20",
@@ -65,9 +94,16 @@ fn build_harness() -> PathBuf {
     .clone()
 }
 
-/// Executes `opgraph_harness <subcmd>` and parses emitted `OUT`, `MUT`, and `META` lines
-/// into a deterministic key-value map.
+/// Executes `opgraph_harness <subcmd>` once per test binary and caches parsed
+/// `OUT`, `MUT`, `META`, and `TRACE` lines in a deterministic key-value map.
 fn run_cpp(subcmd: &str) -> BTreeMap<String, String> {
+    static CACHE: OnceLock<Mutex<BTreeMap<String, BTreeMap<String, String>>>> =
+        OnceLock::new();
+    let cache = CACHE.get_or_init(|| Mutex::new(BTreeMap::new()));
+    let mut guard = cache.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(cached) = guard.get(subcmd) {
+        return cached.clone();
+    }
     let bin = build_harness();
     let out = Command::new(&bin)
         .arg(subcmd)
@@ -94,6 +130,7 @@ fn run_cpp(subcmd: &str) -> BTreeMap<String, String> {
             map.insert(format!("TRACE:{name}"), trace.to_owned());
         }
     }
+    guard.insert(subcmd.to_owned(), map.clone());
     map
 }
 
@@ -275,8 +312,9 @@ fn opgraph_extra_ops_fma_max_min_assign_match_cpp() {
     println!("[opgraph] extra ops (fma, max, min, *=, /=): bit-identical C++ <-> Rust");
 }
 
-/// Verifies that 3 toy mutations and 3 live `.cu` mirror mutations (swapped operands and
-/// reversed inter-block summation) are rejected by exact DAG equality.
+/// Verifies all `7` negative-mutation / sensitivity checks: `3` toy DAG faults, `3` live
+/// `.cu` mirror mutations (swapped operands and reversed inter-block summation), and `1`
+/// branch-trace divergence check.
 #[test]
 fn opgraph_negative_mutations_are_caught() {
     let got = run_cpp("neg_mutations");
@@ -334,7 +372,7 @@ fn opgraph_negative_mutations_are_caught() {
         let b: Vec<Real64> = (0..1024)
             .map(|i| Real64::input(&format!("b{i}"), 0.02 * f64::from(i + 1)))
             .collect();
-        let mut partials = Vec::new();
+        let mut partials = Vec::with_capacity(4);
         for blk in 0..4_usize {
             let s = blk * 256;
             partials.push(blocked_dot3_mirror(&a[s..s + 256], &b[s..s + 256])[0]);

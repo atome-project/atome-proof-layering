@@ -269,12 +269,15 @@ END {
 file_list=(
     "layer2_rust/Cargo.toml"
     "layer2_rust/host_audit/Cargo.toml"
+    "layer2_rust/simd_arch/Cargo.toml"
     "layer2_rust/simd_lane/Cargo.toml"
     "opgraph/Cargo.toml"
     "scripts/export_mox_k/Cargo.toml"
     "layer2_rust/host_audit/src/lib.rs"
+    "layer2_rust/simd_arch/src/lib.rs"
     "layer2_rust/simd_lane/src/lib.rs"
     "opgraph/src/lib.rs"
+    "opgraph/src/bin/export_opgraph_flocq.rs"
     "opgraph/tests/opgraph_equiv.rs"
     "scripts/export_mox_k/src/main.rs"
 )

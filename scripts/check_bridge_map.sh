@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: MIT
 # Mechanically verifies doc/BRIDGE-MAP.md against:
-#   1. scripts/check_rocq_assumptions.sh (exact 54/54 theorem bijection)
+#   1. scripts/check_rocq_assumptions.sh (exact 60/60 theorem bijection)
 #   2. rocq/theories/*.v (every cited theorem exists)
 #   3. Local files, Kani harnesses, and opgraph integration tests
 
@@ -30,8 +30,8 @@ bridge_rows = row_re.findall(bridge)
 bridge_thms = [t for t, _ in bridge_rows]
 
 errors = []
-if len(assump_thms) != 54:
-    errors.append(f"check_rocq_assumptions.sh has {len(assump_thms)} theorems (expected 54)")
+if len(assump_thms) != 60:
+    errors.append(f"check_rocq_assumptions.sh has {len(assump_thms)} theorems (expected 60)")
 if set(bridge_thms) != set(assump_thms):
     missing = sorted(set(assump_thms) - set(bridge_thms))
     extra = sorted(set(bridge_thms) - set(assump_thms))
@@ -56,11 +56,14 @@ for thm, rel_v in bridge_rows:
 # 3. Local files & cited tests/harnesses exist
 local_paths = [
     "layer2_rust/simd_lane/src/lib.rs",
+    "layer2_rust/simd_arch/src/lib.rs",
     "layer2_rust/host_audit/src/lib.rs",
+    "opgraph/src/bin/export_opgraph_flocq.rs",
     "opgraph/tests/opgraph_equiv.rs",
     "opgraph/cpp/kernels/cmfd_resident.cu",
     "opgraph/cpp/kernels/cram16_batched.cu",
     "opgraph/NVRTC_FLAGS.md",
+    "rocq/theories/OpgraphFlocqAst.v",
     "scripts/export_mox_k/src/main.rs",
 ]
 for rel in local_paths:
@@ -69,9 +72,13 @@ for rel in local_paths:
 
 local_checks = [
     ("layer2_rust/simd_lane/src/lib.rs", "fn check_simd4_matches_scalar_axpy_f64"),
+    ("layer2_rust/simd_lane/src/lib.rs", "fn check_simd4_matches_scalar_fma_poly_f64"),
+    ("layer2_rust/simd_lane/src/lib.rs", "fn check_simd4_matches_scalar_envelope_accum_f64"),
     ("layer2_rust/host_audit/src/lib.rs", "fn check_cmfd_cycle_terminates"),
     ("layer2_rust/host_audit/src/lib.rs", "fn check_batched_lane_offset_bounds"),
     ("layer2_rust/host_audit/src/lib.rs", "fn check_within_group_storage_no_panic"),
+    ("layer2_rust/host_audit/src/lib.rs", "fn check_validated_grid_lookup_f64"),
+    ("layer2_rust/host_audit/src/lib.rs", "pub fn lookup_interval_clamped"),
     ("opgraph/tests/opgraph_equiv.rs", "fn opgraph_cmfd_dot3_permuted_schedule_matches_blocked_dot3"),
     ("opgraph/tests/opgraph_equiv.rs", "fn opgraph_cram16_all_branches_and_trace_match"),
 ]
@@ -87,7 +94,7 @@ if errors:
 
 print(
     f"PASS: BRIDGE-MAP.md verified "
-    f"({len(bridge_thms)}/54 Rocq theorems, {len(local_paths)} local files, "
+    f"({len(bridge_thms)}/60 Rocq theorems, {len(local_paths)} local files, "
     f"{len(local_checks)} local harnesses)"
 )
 PY

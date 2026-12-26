@@ -1,4 +1,4 @@
-(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 99 9 99 27 *)
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 140 9 140 27 *)
 
 (* <BatchedLaneLayout as std::clone::Clone> *)
 
@@ -11,7 +11,7 @@ meta "compute_max_steps" 1000000
 
 meta "select_lsinst" "all"
 
-let clone_BatchedLaneLayout [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 99 9 99 27]
+let clone_BatchedLaneLayout [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 140 9 140 27]
   (self: t_BatchedLaneLayout) (return (x: t_BatchedLaneLayout)) = (! bb0
   [ bb0 = s0 [ s0 = [ &_ret <- self ] s1 | s1 = return {_ret} ] ]
   [ & _ret: t_BatchedLaneLayout = Any.any_l () | & self: t_BatchedLaneLayout = self ])

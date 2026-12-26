@@ -12,7 +12,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT_DIR="$(cd "${SCRIPT_DIR}/.." && pwd)"
 BUILD_THEORIES="${ROOT_DIR}/rocq/_build/default/theories"
 ROCQ_SWITCH="${ROCQ_SWITCH:-atome-rocq}"
-EXPECTED_THEOREMS="${EXPECTED_THEOREMS:-54}"
+EXPECTED_THEOREMS="${EXPECTED_THEOREMS:-60}"
 
 if [[ ! -d "${BUILD_THEORIES}" ]]; then
   echo "error: Dune build output not found at '${BUILD_THEORIES}' — run 'make rocq' first." >&2
@@ -47,7 +47,8 @@ From AtomeProof Require Import
   L1_5_F32Precond
   MoxKCoeffs
   L1_6_ChebyshevClosures
-  L1_7_GpuReductions.
+  L1_7_GpuReductions
+  OpgraphFlocqAst.
 
 Print Assumptions OzakiZ.ozaki_guard_bits_ge_b_plus_2.
 Print Assumptions OzakiZ.ozaki_i32_slice_no_overflow.
@@ -109,6 +110,13 @@ Print Assumptions tree_sum_error_bound.
 Print Assumptions two_pass_block_seq_sum_error_bound.
 Print Assumptions spmv_row_fma_depth_d_bound.
 Print Assumptions spmv_row_nofmad_depth_d1_bound.
+
+Print Assumptions opgraph_flocq_ast_count.
+Print Assumptions opgraph_all_consts_binary64_format.
+Print Assumptions opgraph_cmfd_scale_copy_real_eq.
+Print Assumptions opgraph_cmfd_fission_y1_eq_neg2_y0.
+Print Assumptions opgraph_cmfd_scale_copy_rnd_format.
+Print Assumptions opgraph_fma_horner_rnd_format.
 EOF
 
 OUT_FILE="${TMP_DIR}/assumptions.out"

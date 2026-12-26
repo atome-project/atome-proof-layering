@@ -1,14 +1,14 @@
-(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 516 0 516 81 *)
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 569 0 569 81 *)
 
-let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 517 4 517 44
-let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 518 4 518 43
-let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 512 11 512 57
-let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 513 11 513 11
-let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 514 10 514 64
-let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 515 10 515 10
-let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 349 11 349 31
-let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 350 10 350 33
-let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 351 10 351 10
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 570 4 570 44
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 571 4 571 43
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 565 11 565 57
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 566 11 566 11
+let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 567 10 567 64
+let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 568 10 568 10
+let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 363 11 363 31
+let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 364 10 364 33
+let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 365 10 365 10
 
 use creusot.prelude.MutBorrow
 use creusot.slice.Slice64
@@ -17,9 +17,9 @@ use seq.Seq
 use creusot.prelude.Any
 use int.Int
 
-function fp_add [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 314 0 314 38] (_a: Float64.t) (_b: Float64.t) : Float64.t
+function fp_add [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 315 0 315 38] (_a: Float64.t) (_b: Float64.t) : Float64.t
 
-function fp_mul [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 326 0 326 38] (_a: Float64.t) (_b: Float64.t) : Float64.t
+function fp_mul [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 327 0 327 38] (_a: Float64.t) (_b: Float64.t) : Float64.t
 
 let axpy_generic_ScalarLane (alpha: Float64.t) (x: Slice64.slice Float64.t) (y: MutBorrow.t (Slice64.slice Float64.t))
   (return (x'0: ())) = {[@stop_split] [@expl:axpy_generic requires] [%#slib'5] Seq.length (Slice64.view x)
@@ -55,7 +55,7 @@ meta "compute_max_steps" 1000000
 
 meta "select_lsinst" "all"
 
-let axpy_simd_eq_scalar [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 516 0 516 81]
+let axpy_simd_eq_scalar [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 569 0 569 81]
   (alpha: Float64.t) (x: Slice64.slice Float64.t) (ys: MutBorrow.t (Slice64.slice Float64.t))
   (yv: MutBorrow.t (Slice64.slice Float64.t)) (return (x'0: ())) =
 {[@stop_split] [@expl:axpy_simd_eq_scalar requires] ([@stop_split] [@expl:axpy_simd_eq_scalar requires #0] [%#slib'1] Seq.length (Slice64.view x)

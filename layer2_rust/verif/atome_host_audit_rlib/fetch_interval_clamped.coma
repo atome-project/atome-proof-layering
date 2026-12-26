@@ -1,0 +1,234 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 646 0 651 30 *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 652 14 652 69
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 652 14 652 70
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 653 19 653 41
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 653 19 653 42
+let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 647 4 647 8
+let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 641 10 644 1
+let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 626 4 626 8
+let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 620 10 623 1
+let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 562 29 562 33
+let%span slib'8 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 557 18 560 9
+let%span sinvariant = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/invariant.rs" 90 8 90 18
+let%span sord = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/logic/ord.rs" 70 8 70 21
+let%span sops = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/ops.rs" 690 18 693 9
+let%span sops'0 = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/ops.rs" 704 18 704 32
+
+use creusot.float.Float64
+use creusot.int.UInt64
+use seq.Seq
+use creusot.prelude.Any
+use int.Int
+
+type t_ValidatedGrid
+
+type t_Option_usize = None | Some UInt64.t
+
+predicate invariant_ValidatedGrid [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 498 8 498 34] (self: t_ValidatedGrid)
+
+predicate inv_ValidatedGrid (_1: t_ValidatedGrid)
+
+axiom inv_axiom: forall _1: t_ValidatedGrid [inv_ValidatedGrid _1]. inv_ValidatedGrid _1 -> invariant_ValidatedGrid _1
+
+function view_ValidatedGrid [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 508 8 508 33] (self: t_ValidatedGrid) : Seq.seq Float64.t
+
+let lookup_interval_clamped_O (grid: t_ValidatedGrid) (x: Float64.t) (origin: Float64.t) (inv_step: Float64.t)
+  (return (x'0: t_Option_usize)) =
+{[@stop_split] [@expl:lookup_interval_clamped 'grid' type invariant] [%#slib'5] inv_ValidatedGrid grid}
+  any
+  [ return (result: t_Option_usize) ->
+  {[@stop_split] [@expl:lookup_interval_clamped ensures] [%#slib'6] match result with
+      | Some k -> UInt64.t'int k + 1 < Seq.length (view_ValidatedGrid grid)
+      | None -> true
+      end}
+    (! return {result}) ]
+
+type t_Option_never = None'0 | Some'0 ()
+
+type t_ControlFlow_Option_never_usize = Continue UInt64.t | Break t_Option_never
+
+predicate inv_never [@inline:trivial] (_1: ()) = false
+
+meta "rewrite_def" predicate inv_never
+
+predicate inv_Option_never (_1: t_Option_never)
+
+axiom inv_axiom'0 [@rewrite]: forall _1: t_Option_never [inv_Option_never _1]. inv_Option_never _1
+    = match _1 with
+      | None'0 -> true
+      | Some'0 f0 -> inv_never f0
+      end
+
+predicate inv_ControlFlow_Option_never_usize (_1: t_ControlFlow_Option_never_usize)
+
+axiom inv_axiom'1 [@rewrite]:
+  forall _1: t_ControlFlow_Option_never_usize [inv_ControlFlow_Option_never_usize _1]. inv_ControlFlow_Option_never_usize _1
+    = match _1 with
+      | Continue f0 -> true
+      | Break f0 -> inv_Option_never f0
+      end
+
+let branch_Option_usize (self: t_Option_usize) (return (x: t_ControlFlow_Option_never_usize)) = any
+  [ return (result: t_ControlFlow_Option_never_usize) ->
+  {[@stop_split] [@expl:branch_Option_usize ensures] ([@stop_split] [@expl:branch result type invariant] inv_ControlFlow_Option_never_usize result)
+    /\ ([@stop_split] [@expl:branch ensures] [%#sops] match self with
+      | Some v -> result = Continue v
+      | None -> result = Break (None'0)
+      end)}
+    (! return {result}) ]
+
+let elim_Break (_x: t_ControlFlow_Option_never_usize) (return (f0: t_Option_never)) = any
+  [ _k (f0: t_Option_never) -> {Break f0 = _x} (! return {f0})
+  | _chk -> (! {[@expl:elim Break] match _x with
+      | Break _ -> true
+      | _ -> false
+      end}
+    any) ]
+
+type tup3_usize_f64_f64 = { f0: UInt64.t; f1: Float64.t; f2: Float64.t }
+
+type t_Option_tup3_usize_f64_f64 = None'1 | Some'1 tup3_usize_f64_f64
+
+let from_residual_Option_tup3_usize_f64_f64 (residual: t_Option_never) (return (x: t_Option_tup3_usize_f64_f64)) =
+{[@stop_split] [@expl:from_residual 'residual' type invariant] inv_Option_never residual}
+  any
+  [ return (result: t_Option_tup3_usize_f64_f64) -> {[@stop_split] [@expl:from_residual ensures] [%#sops'0] result
+    = None'1}
+    (! return {result}) ]
+
+let elim_Continue (_x: t_ControlFlow_Option_never_usize) (return (f0'0: UInt64.t)) = any
+  [ _k (f0'0: UInt64.t) -> {Continue f0'0 = _x} (! return {f0'0})
+  | _chk -> (! {[@expl:elim Continue] match _x with
+      | Continue _ -> true
+      | _ -> false
+      end}
+    any) ]
+
+type tup2_f64_f64 = { f0'0: Float64.t; f1'0: Float64.t }
+
+type t_Option_tup2_f64_f64 = None'2 | Some'2 tup2_f64_f64
+
+predicate invariant_ref_ValidatedGrid [@inline:trivial] (self: t_ValidatedGrid) = [%#sinvariant] inv_ValidatedGrid self
+
+meta "rewrite_def" predicate invariant_ref_ValidatedGrid
+
+predicate inv_ref_ValidatedGrid [@inline:trivial] (_1: t_ValidatedGrid) = invariant_ref_ValidatedGrid _1
+
+meta "rewrite_def" predicate inv_ref_ValidatedGrid
+
+predicate ge_log_Int [@inline:trivial] (self: int) (other: int) = [%#sord] other <= self
+
+meta "rewrite_def" predicate ge_log_Int
+
+let get_interval (self: t_ValidatedGrid) (idx: UInt64.t) (return (x: t_Option_tup2_f64_f64)) =
+{[@stop_split] [@expl:get_interval 'self' type invariant] [%#slib'7] inv_ref_ValidatedGrid self}
+  any
+  [ return (result: t_Option_tup2_f64_f64) -> {[@stop_split] [@expl:get_interval ensures] [%#slib'8] match result with
+      | Some'2 _ -> UInt64.t'int idx + 1 < Seq.length (view_ValidatedGrid self)
+      | None'2 -> ge_log_Int (UInt64.t'int idx + 1) (Seq.length (view_ValidatedGrid self))
+      end}
+    (! return {result}) ]
+
+type t_ControlFlow_Option_never_tup2_f64_f64 = Continue'0 tup2_f64_f64 | Break'0 t_Option_never
+
+predicate inv_ControlFlow_Option_never_tup2_f64_f64 (_1: t_ControlFlow_Option_never_tup2_f64_f64)
+
+axiom inv_axiom'2 [@rewrite]:
+  forall _1: t_ControlFlow_Option_never_tup2_f64_f64 [inv_ControlFlow_Option_never_tup2_f64_f64 _1]. inv_ControlFlow_Option_never_tup2_f64_f64 _1
+    = match _1 with
+      | Continue'0 f0'1 -> true
+      | Break'0 f0'1 -> inv_Option_never f0'1
+      end
+
+let branch_Option_tup2_f64_f64 (self: t_Option_tup2_f64_f64) (return (x: t_ControlFlow_Option_never_tup2_f64_f64)) = any
+  [ return (result: t_ControlFlow_Option_never_tup2_f64_f64) ->
+  {[@stop_split] [@expl:branch_Option_tup2_f64_f64 ensures] ([@stop_split] [@expl:branch result type invariant] inv_ControlFlow_Option_never_tup2_f64_f64 result)
+    /\ ([@stop_split] [@expl:branch ensures] [%#sops] match self with
+      | Some'2 v -> result = Continue'0 v
+      | None'2 -> result = Break'0 (None'0)
+      end)}
+    (! return {result}) ]
+
+let elim_Break'0 (_x: t_ControlFlow_Option_never_tup2_f64_f64) (return (f0'1: t_Option_never)) = any
+  [ _k (f0'1: t_Option_never) -> {Break'0 f0'1 = _x} (! return {f0'1})
+  | _chk -> (! {[@expl:elim Break] match _x with
+      | Break'0 _ -> true
+      | _ -> false
+      end}
+    any) ]
+
+let elim_Continue'0 (_x: t_ControlFlow_Option_never_tup2_f64_f64) (return (f0'1: tup2_f64_f64)) = any
+  [ _k (f0'1: tup2_f64_f64) -> {Continue'0 f0'1 = _x} (! return {f0'1})
+  | _chk -> (! {[@expl:elim Continue] match _x with
+      | Continue'0 _ -> true
+      | _ -> false
+      end}
+    any) ]
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+let fetch_interval_clamped_O [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 646 0 651 30]
+  (grid: t_ValidatedGrid) (x: Float64.t) (origin: Float64.t) (inv_step: Float64.t)
+  (return (x'0: t_Option_tup3_usize_f64_f64)) =
+{[@stop_split] [@expl:fetch_interval_clamped 'grid' type invariant] [%#slib'3] inv_ValidatedGrid grid}
+  (! bb0
+  [ bb0 = s0
+    [ s0 = lookup_interval_clamped_O [%#slib] {grid} {x} {origin} {inv_step}
+        (fun (_x: t_Option_usize) -> [ &_9 <- _x ] s1)
+    | s1 = branch_Option_usize [%#slib'0] {_9} (fun (_x: t_ControlFlow_Option_never_usize) -> [ &_8 <- _x ] s2)
+    | s2 = any
+      [ br0 (x0: UInt64.t) -> {_8 = Continue x0} (! bb5) | br1 (x0: t_Option_never) -> {_8 = Break x0} (! bb6) ] ]
+  | bb6 = s0
+    [ s0 = elim_Break {_8} (fun (r0: t_Option_never) -> [ &residual <- r0 ] s1)
+    | s1 = from_residual_Option_tup3_usize_f64_f64 [%#slib'0] {residual}
+        (fun (_x: t_Option_tup3_usize_f64_f64) -> [ &_ret <- _x ] s2)
+    | s2 = return {_ret} ]
+  | bb5 = s0
+    [ s0 = elim_Continue {_8} (fun (r0: UInt64.t) -> [ &val' <- r0 ] s1)
+    | s1 = [ &idx <- val' ] s2
+    | s2 = get_interval [%#slib'1] {grid} {idx} (fun (_x: t_Option_tup2_f64_f64) -> [ &_23 <- _x ] s3)
+    | s3 = branch_Option_tup2_f64_f64 [%#slib'2] {_23}
+        (fun (_x: t_ControlFlow_Option_never_tup2_f64_f64) -> [ &_22 <- _x ] s4)
+    | s4 = any
+      [ br0 (x0: tup2_f64_f64) -> {_22 = Continue'0 x0} (! bb12)
+      | br1 (x0: t_Option_never) -> {_22 = Break'0 x0} (! bb13) ] ]
+  | bb13 = s0
+    [ s0 = elim_Break'0 {_22} (fun (r0: t_Option_never) -> [ &residual'0 <- r0 ] s1)
+    | s1 = from_residual_Option_tup3_usize_f64_f64 [%#slib'2] {residual'0}
+        (fun (_x: t_Option_tup3_usize_f64_f64) -> [ &_ret <- _x ] s2)
+    | s2 = return {_ret} ]
+  | bb12 = s0
+    [ s0 = elim_Continue'0 {_22} (fun (r0: tup2_f64_f64) -> [ &val''0 <- r0 ] s1)
+    | s1 = [ &_21 <- val''0 ] s2
+    | s2 = [ &lo <- _21.f0'0 ] s3
+    | s3 = [ &hi <- _21.f1'0 ] s4
+    | s4 = [ &_31 <- { f0 = idx; f1 = lo; f2 = hi } ] s5
+    | s5 = [ &_ret <- Some'1 _31 ] s6
+    | s6 = return {_ret} ] ]
+  [ & _ret: t_Option_tup3_usize_f64_f64 = Any.any_l ()
+  | & grid: t_ValidatedGrid = grid
+  | & x: Float64.t = x
+  | & origin: Float64.t = origin
+  | & inv_step: Float64.t = inv_step
+  | & idx: UInt64.t = Any.any_l ()
+  | & _8: t_ControlFlow_Option_never_usize = Any.any_l ()
+  | & _9: t_Option_usize = Any.any_l ()
+  | & residual: t_Option_never = Any.any_l ()
+  | & val': UInt64.t = Any.any_l ()
+  | & lo: Float64.t = Any.any_l ()
+  | & hi: Float64.t = Any.any_l ()
+  | & _21: tup2_f64_f64 = Any.any_l ()
+  | & _22: t_ControlFlow_Option_never_tup2_f64_f64 = Any.any_l ()
+  | & _23: t_Option_tup2_f64_f64 = Any.any_l ()
+  | & residual'0: t_Option_never = Any.any_l ()
+  | & val''0: tup2_f64_f64 = Any.any_l ()
+  | & _31: tup3_usize_f64_f64 = Any.any_l () ])
+  [ return (result: t_Option_tup3_usize_f64_f64) ->
+  {[@stop_split] [@expl:fetch_interval_clamped ensures] [%#slib'4] match result with
+      | Some'1 {f0 = k} -> UInt64.t'int k + 1 < Seq.length (view_ValidatedGrid grid)
+      | None'1 -> true
+      end}
+    (! return {result}) ]

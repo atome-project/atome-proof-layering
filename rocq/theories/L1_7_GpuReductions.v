@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: MIT *)
 (* ========================================================================== *)
-(* M11.2 — Rocq Layer 1 Proofs: L1_7_GpuReductions                            *)
+(* Layer 1 Rocq Proofs: L1_7_GpuReductions                                    *)
 (*                                                                            *)
 (* Scope:                                                                     *)
 (*   - Two-pass reduction in `opgraph/cpp/kernels/cmfd_resident.cu`           *)

@@ -1,17 +1,17 @@
-(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 250 4 250 35 *)
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 251 4 251 35 *)
 
 (* <Simd4Lane as Lane> *)
 
-let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 73 11 73 15
-let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 73 17 73 20
-let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 250 11 250 15
-let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 250 17 250 20
-let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 250 31 250 35
-let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 249 14 249 14
-let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 73 31 73 35
-let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 71 14 71 14
-let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 196 20 196 30
-let%span slib'8 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 191 8 191 9
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 74 11 74 15
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 74 17 74 20
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 251 11 251 15
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 251 17 251 20
+let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 251 31 251 35
+let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 250 14 250 14
+let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 74 31 74 35
+let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 72 14 72 14
+let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 197 20 197 30
+let%span slib'8 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 192 8 192 9
 let%span sarray = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/std/array.rs" 11 20 11 51
 
 use creusot.slice.Slice64
@@ -37,10 +37,10 @@ predicate inv_Simd4Lane (_1: t_Simd4Lane)
 
 axiom inv_axiom [@rewrite]: forall _1: t_Simd4Lane [inv_Simd4Lane _1]. inv_Simd4Lane _1 = inv_array_f64_4 _1.f0
 
-function lane_at_Simd4Lane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 195 4 195 35] (self: t_Simd4Lane) (k: int) : Float64.t
+function lane_at_Simd4Lane [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 196 4 196 35] (self: t_Simd4Lane) (k: int) : Float64.t
  = [%#slib'7] Seq.get (Slice64.view self.f0) k
 
-function fp_sub [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 320 0 320 38] (_a: Float64.t) (_b: Float64.t) : Float64.t
+function fp_sub [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/simd_lane/src/lib.rs" 321 0 321 38] (_a: Float64.t) (_b: Float64.t) : Float64.t
 
 constant lanes_Simd4Lane: int = [%#slib'8] 4
 

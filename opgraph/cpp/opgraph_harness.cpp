@@ -3,13 +3,22 @@
 // (`cram16_batched.cu`, `cmfd_resident.cu`) with `atome::f64 =
 // opgraph::Real64`.
 //
-// Each subcommand resets the global arena, injects symbolic input leaves,
-// runs the unmodified CUDA kernel under host-side CTA emulation, and emits
-// canonical `OUT`, `META`, or `MUT` lines consumed by `opgraph_equiv.rs`.
+// Host-emulation strategy:
+//   - Defines `ATOME_CUDA_TYPES_DEFINED` before `#include`-ing the unmodified
+//     `.cu` kernel sources so `atome::f64` binds directly to `opgraph::Real64`
+//     while lightweight shims emulate `__shared__`, `__syncthreads`,
+//     `__shfl_down_sync`, `atomicAdd`, `__threadfence`, and `__ldcg`.
+//   - For multi-block reductions (`cmfd_dot3_permuted`), a single persistent
+//     `CtaPool` of 256 worker threads is reused across all 40 CTA arrival
+//     permutations (24 `S_4` + 16 `grid=6`), avoiding 10,240 thread
+//     spawn/join cycles while checking exact arrival-order independence.
+//   - Each subcommand resets/releases the global arena and emits canonical
+//     `OUT`, `TRACE`, `META`, or `MUT` lines checked by `opgraph_equiv.rs`.
 
 #include "expr_dag.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <barrier>
 #include <cstdint>
@@ -125,53 +134,80 @@ static void launch_serial(const unsigned grid, const unsigned block, F f)
     }
 }
 
-// Runs a persistent pool of `block` worker threads across CTAs ordered by
-// `perm`. Start/done barriers isolate each CTA while honoring `__syncthreads`
-// and warp-0 shuffles, exposing any CTA arrival-order dependence.
-template <class F>
-static void launch_pool_permuted(const std::vector<unsigned>& perm,
-                                 const unsigned               block,
-                                 F                            f)
-{
-    const unsigned grid = static_cast<unsigned>(perm.size());
-    gridDim             = {grid, 1U, 1U};
-    blockDim            = {block, 1U, 1U};
-    std::barrier<> bar(static_cast<std::ptrdiff_t>(block));
-    std::barrier<> warp0_bar(static_cast<std::ptrdiff_t>(block < 32U ? block
-                                                                     : 32U));
-    std::barrier<> start(static_cast<std::ptrdiff_t>(block) + 1);
-    std::barrier<> done(static_cast<std::ptrdiff_t>(block) + 1);
-    g_bar                         = &bar;
-    g_warp0_bar                   = &warp0_bar;
-    unsigned                 cur  = 0;
-    bool                     quit = false;
-    std::vector<std::thread> ts;
-    ts.reserve(block);
-    for (unsigned t = 0; t < block; ++t) {
-        ts.emplace_back([&, t] {
-            threadIdx = {t, 0U, 0U};
-            for (;;) {
-                start.arrive_and_wait();
-                if (quit) {
-                    return;
+// Persistent worker pool of `block` OS threads reused across arbitrary CTA
+// arrival-order permutations (`24` S_4 + `16` grid=6 in `cmfd_dot3_permuted`).
+//
+// Spawning threads once in the constructor and synchronizing per-CTA via
+// `start_`/`done_` barriers eliminates repeated OS thread spawn/join overhead
+// while keeping full intra-CTA `bar_` (`__syncthreads`) and `warp0_bar_`
+// (`__shfl_down_sync`) semantics intact. Stepping through `perm` executes
+// CTAs strictly in the caller's chosen arrival order so any arrival-order
+// dependence immediately produces a divergent symbolic DAG.
+class CtaPool {
+  public:
+    explicit CtaPool(const unsigned block)
+        : block_(block), bar_(static_cast<std::ptrdiff_t>(block)),
+          warp0_bar_(static_cast<std::ptrdiff_t>(block < 32U ? block : 32U)),
+          start_(static_cast<std::ptrdiff_t>(block) + 1),
+          done_(static_cast<std::ptrdiff_t>(block) + 1)
+    {
+        threads_.reserve(block);
+        for (unsigned t = 0; t < block; ++t) {
+            threads_.emplace_back([this, t] {
+                threadIdx = {t, 0U, 0U};
+                for (;;) {
+                    start_.arrive_and_wait();
+                    if (quit_) {
+                        return;
+                    }
+                    blockIdx = {cur_, 0U, 0U};
+                    fn_(ctx_);
+                    done_.arrive_and_wait();
                 }
-                blockIdx = {cur, 0U, 0U};
-                f();
-                done.arrive_and_wait();
-            }
-        });
+            });
+        }
     }
-    for (const unsigned b : perm) {
-        cur = b;
-        start.arrive_and_wait();
-        done.arrive_and_wait();
+
+    CtaPool(const CtaPool&)            = delete;
+    CtaPool& operator=(const CtaPool&) = delete;
+
+    ~CtaPool()
+    {
+        quit_ = true;
+        start_.arrive_and_wait();
+        for (auto& th : threads_) {
+            th.join();
+        }
     }
-    quit = true;
-    start.arrive_and_wait();
-    for (auto& th : ts) {
-        th.join();
+
+    template <class F> void run(const std::vector<unsigned>& perm, F&& f)
+    {
+        const unsigned grid = static_cast<unsigned>(perm.size());
+        gridDim             = {grid, 1U, 1U};
+        blockDim            = {block_, 1U, 1U};
+        g_bar               = &bar_;
+        g_warp0_bar         = &warp0_bar_;
+        fn_                 = [](void* p) { (*static_cast<F*>(p))(); };
+        ctx_                = &f;
+        for (const unsigned b : perm) {
+            cur_ = b;
+            start_.arrive_and_wait();
+            done_.arrive_and_wait();
+        }
     }
-}
+
+  private:
+    unsigned       block_;
+    std::barrier<> bar_;
+    std::barrier<> warp0_bar_;
+    std::barrier<> start_;
+    std::barrier<> done_;
+    unsigned       cur_{0};
+    bool           quit_{false};
+    void (*fn_)(void*){nullptr};
+    void*                    ctx_{nullptr};
+    std::vector<std::thread> threads_{};
+};
 
 // Records symbolic outputs of `cram16_batched_ipf_f64` for a 2-zone, 3-row
 // sparse CSR test fixture matching `opgraph_cram16_matches_unmodified_cu`.
@@ -239,6 +275,7 @@ static void run_cram16()
         std::cout << "OUT cram16_" << i << " " << n_out[i].sexpr() << "\n";
     }
     std::cout << "TRACE cram16 " << opgraph::arena().branch_trace() << "\n";
+    opgraph::arena().release();
 }
 
 // Records symbolic outputs and full branch trace for a 1-zone, 3-row CRAM-16
@@ -293,6 +330,7 @@ static void run_cram16_branches()
     }
     std::cout << "TRACE cram16_branches " << opgraph::arena().branch_trace()
               << "\n";
+    opgraph::arena().release();
 }
 
 // Records symbolic outputs of `cmfd_fission_f64` on a 4-cell, 2-group mesh.
@@ -329,6 +367,7 @@ static void run_cmfd_fission()
     for (std::size_t i = 0; i < y.size(); ++i) {
         std::cout << "OUT fiss_" << i << " " << y[i].sexpr() << "\n";
     }
+    opgraph::arena().release();
 }
 
 // Records symbolic outputs of `cmfd_scale_copy_f64` and `cmfd_scale_f64`.
@@ -353,22 +392,32 @@ static void run_cmfd_scale()
     for (std::size_t i = 0; i < x.size(); ++i) {
         std::cout << "OUT scale_" << i << " " << x[i].sexpr() << "\n";
     }
+    opgraph::arena().release();
 }
 
 // Evaluates `atome::cmfd::coarse_dot3_last_block` once under CTA arrival
-// schedule `perm` and returns the three canonical DAG strings `(aa, ab, bb)`.
-static std::vector<std::string>
-eval_dot3_once(const std::vector<unsigned>& perm, const int n)
+// schedule `perm` using the reusable worker `pool` and preallocated buffers,
+// writing the three canonical DAG strings `(aa, ab, bb)` into `out`.
+static void eval_dot3_once(CtaPool&                        pool,
+                           const std::vector<unsigned>&    perm,
+                           const int                       n,
+                           const std::vector<std::string>& a_labels,
+                           const std::vector<std::string>& b_labels,
+                           std::vector<atome::f64>&        a,
+                           std::vector<atome::f64>&        b,
+                           std::vector<atome::f64>&        part,
+                           std::array<std::string, 3>&     out)
 {
     opgraph::arena().reset();
-    const int               grid = static_cast<int>(perm.size());
-    std::vector<atome::f64> a(n), b(n),
-        part(static_cast<std::size_t>(3 * grid));
+    const int grid = static_cast<int>(perm.size());
+    a.resize(static_cast<std::size_t>(n));
+    b.resize(static_cast<std::size_t>(n));
+    part.assign(static_cast<std::size_t>(3 * grid), 0.0);
     for (int i = 0; i < n; ++i) {
         // One element per thread (n = grid * 256) keeps symbolic tree depth
         // bounded while exercising the full inter-block partial reduction.
-        a[i] = opgraph::Real64::input("a" + std::to_string(i), 0.01 * (i + 1));
-        b[i] = opgraph::Real64::input("b" + std::to_string(i), 0.02 * (i + 1));
+        a[i] = opgraph::Real64::input(a_labels[i], 0.01 * (i + 1));
+        b[i] = opgraph::Real64::input(b_labels[i], 0.02 * (i + 1));
     }
     atome::int32_t ticket = 0;
     atome::f64     out0 = 0.0, out1 = 0.0, out2 = 0.0;
@@ -376,7 +425,7 @@ eval_dot3_once(const std::vector<unsigned>& perm, const int n)
     static atome::f64     s_a[256], s_b[256], s_c[256];
     static atome::int32_t s_last = 0;
 
-    launch_pool_permuted(perm, 256U, [&] {
+    pool.run(perm, [&] {
         const atome::int32_t tid = static_cast<atome::int32_t>(threadIdx.x);
         const atome::int64_t idx = static_cast<atome::int64_t>(blockIdx.x)
                                        * 256
@@ -410,19 +459,44 @@ eval_dot3_once(const std::vector<unsigned>& perm, const int n)
             }
         }
     });
-    return {out0.sexpr(), out1.sexpr(), out2.sexpr()};
+    out0.sexpr_into(out[0]);
+    out1.sexpr_into(out[1]);
+    out2.sexpr_into(out[2]);
 }
 
 // Verifies CTA arrival-order invariance for all 4! = 24 S_4 permutations
-// (grid=4) and 16 deterministic grid=6 schedules, printing the grid=4 DAGs.
+// (grid=4, n=1024) and 16 deterministic grid=6 schedules (n=1536), printing
+// the grid=4 canonical DAGs for comparison against `blocked_dot3_mirror`.
+//
+// Reuses one `CtaPool(256)`, prebuilt input labels, preallocated work vectors,
+// and `sexpr_into` output buffers across all 40 schedules, then calls
+// `arena().release()` to keep peak memory bounded.
 static void run_cmfd_dot3_permuted()
 {
+    constexpr int            kMaxN = 1536;
+    std::vector<std::string> a_labels(kMaxN);
+    std::vector<std::string> b_labels(kMaxN);
+    for (int i = 0; i < kMaxN; ++i) {
+        a_labels[i] = "a" + std::to_string(i);
+        b_labels[i] = "b" + std::to_string(i);
+    }
+    std::vector<atome::f64> a;
+    std::vector<atome::f64> b;
+    std::vector<atome::f64> part;
+    a.reserve(kMaxN);
+    b.reserve(kMaxN);
+    part.reserve(3 * 6);
+    CtaPool                    pool(256U);
+    std::array<std::string, 3> ref4;
+    std::array<std::string, 3> got;
+
     // 1. Exhaustive S_4: all 4! = 24 arrival permutations for grid=4, n=1024.
-    std::vector<unsigned>    p4       = {0U, 1U, 2U, 3U};
-    std::vector<std::string> ref4     = eval_dot3_once(p4, 1024);
-    int                      checked4 = 0;
+    opgraph::arena().reserve(12288U, 2048U, 8U);
+    std::vector<unsigned> p4 = {0U, 1U, 2U, 3U};
+    eval_dot3_once(pool, p4, 1024, a_labels, b_labels, a, b, part, ref4);
+    int checked4 = 0;
     do {
-        const auto got = eval_dot3_once(p4, 1024);
+        eval_dot3_once(pool, p4, 1024, a_labels, b_labels, a, b, part, got);
         if (got != ref4) {
             std::cerr << "FAIL: S_4 permutation mismatch!\n";
             std::exit(2);
@@ -431,8 +505,10 @@ static void run_cmfd_dot3_permuted()
     } while (std::next_permutation(p4.begin(), p4.end()));
 
     // 2. 16 deterministic permutations for grid=6, n=1536.
-    std::vector<unsigned>    p6_id = {0U, 1U, 2U, 3U, 4U, 5U};
-    std::vector<std::string> ref6  = eval_dot3_once(p6_id, 1536);
+    opgraph::arena().reserve(18432U, 3072U, 8U);
+    std::array<std::string, 3> ref6;
+    std::vector<unsigned>      p6_id = {0U, 1U, 2U, 3U, 4U, 5U};
+    eval_dot3_once(pool, p6_id, 1536, a_labels, b_labels, a, b, part, ref6);
     const std::vector<std::vector<unsigned>> perms6 = {
         {5U, 4U, 3U, 2U, 1U, 0U},
         {3U, 1U, 5U, 0U, 4U, 2U},
@@ -452,11 +528,21 @@ static void run_cmfd_dot3_permuted()
         {4U, 5U, 0U, 1U, 2U, 3U},
     };
     for (const auto& p : perms6) {
-        if (eval_dot3_once(p, 1536) != ref6) {
+        eval_dot3_once(pool, p, 1536, a_labels, b_labels, a, b, part, got);
+        if (got != ref6) {
             std::cerr << "FAIL: grid=6 permutation mismatch!\n";
             std::exit(2);
         }
     }
+    for (auto& s : ref6) {
+        s.clear();
+        s.shrink_to_fit();
+    }
+    for (auto& s : got) {
+        s.clear();
+        s.shrink_to_fit();
+    }
+    opgraph::arena().release();
 
     std::cout << "META s4_perms=" << checked4
               << " grid6_perms=" << perms6.size() << "\n";
@@ -489,6 +575,7 @@ static void run_neg_mutations()
               << "\n";
     std::cout << "MUT arrival_order_dot=" << (m3_diff ? "CAUGHT" : "MISSED")
               << "\n";
+    opgraph::arena().release();
     if (!m1_diff || !m2_diff || !m3_diff) {
         std::exit(3);
     }
@@ -505,6 +592,7 @@ static void run_ops_extra()
     r *= fmax(a, b);
     r /= fmin(b, c);
     std::cout << "OUT ops_extra " << r.sexpr() << "\n";
+    opgraph::arena().release();
 }
 
 

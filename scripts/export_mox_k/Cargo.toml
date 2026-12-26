@@ -7,7 +7,9 @@
 name = "export-mox-k"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
 publish = false
+description = "Standalone Carbajo (2001) Chebyshev MOX conductivity dyadic coefficient exporter for Rocq"
 
 # - dependencies section                                                               - #
 

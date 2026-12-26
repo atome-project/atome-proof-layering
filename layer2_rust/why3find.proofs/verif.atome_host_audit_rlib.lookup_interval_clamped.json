@@ -1,0 +1,11 @@
+{
+  "profile": [],
+  "proofs": {
+    "Coma": {
+      "vc_float_to_bin_O": { "prover": "alt-ergo", "time": 0.031 },
+      "vc_is_finite_O": { "prover": "alt-ergo", "time": 0.036 },
+      "vc_lookup_interval_clamped_O": { "prover": "alt-ergo", "time": 0.101 },
+      "vc_n_intervals": { "prover": "alt-ergo", "time": 0.041 }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: MIT *)
 (* ========================================================================== *)
-(* M11.1 — Rocq Layer 1 Proofs: L1_4_WilksScreen                             *)
+(* Layer 1 Rocq Proofs: L1_4_WilksScreen                                      *)
 (*                                                                            *)
 (* Scope:                                                                     *)
 (*   - Disjoint pilot / verified / screened role partition                    *)

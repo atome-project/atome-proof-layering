@@ -3,8 +3,8 @@
 // fission sources, restriction onto aggregation nodes and coarse faces,
 // multiplicative prolongation, deterministic block partial reductions, and
 // single-CTA / multi-block right-preconditioned Jacobi BiCGSTAB.
-// Mirrors the exact arithmetic order of the pure-Rust host reference
-// `HostResidentBackend` and `HostCoarseLinAlg` (compiled with --fmad=false).
+// Mirrors the exact arithmetic order of the pure-Rust reference kernels in
+// `opgraph/src/lib.rs` (compiled with --fmad=false).
 // Header-free for host-agnostic NVRTC (--std=c++20 --gpu-architecture=...).
 
 
@@ -195,7 +195,7 @@ cmfd_aggregate_node_range_1g_f64(const atome::int64_t a,
 }
 
 // Virtual-block deterministic (a.a, a.b, b.b) reduction inside one 256-thread
-// CTA, reproducing `HostCoarseLinAlg::dot3` bit for bit.
+// CTA, reproducing `blocked_dot3_mirror` bit for bit.
 __device__ __forceinline__ void
 coarse_dot3_1block(const atome::int32_t n,
                    const atome::int32_t n_vblocks,
@@ -247,7 +247,7 @@ coarse_dot3_1block(const atome::int32_t n,
 
 // Deterministic last-block (a.a, a.b, b.b) reduction: elects the last arriving
 // block via atomicAdd(ticket, 1) and sums partials in ascending block order
-// (matching `HostCoarseLinAlg::dot3` bit for bit). Caller resets *ticket = 0.
+// (matching `blocked_dot3_mirror` bit for bit). Caller resets *ticket = 0.
 [[nodiscard]] __device__ __forceinline__ bool
 coarse_dot3_last_block(const atome::f64 local0,
                        const atome::f64 local1,
@@ -462,7 +462,7 @@ extern "C" __global__ __launch_bounds__(256) void cmfd_prolong_f64(
        && \pointer(dst, 2 * n_cells * n_groups, write);
   ensures thread idx writes only dst[2 idx] and dst[2 idx + 1];
 @*/
-// Variable-partition prolongation (C33): node ratio indexed via cell_to_node.
+// Variable-partition prolongation: node ratio indexed via cell_to_node.
 extern "C" __global__ __launch_bounds__(256) void cmfd_prolong_var_f64(
     const atome::int32_t n_cells,
     const atome::int32_t n_groups,
@@ -884,7 +884,7 @@ extern "C" __global__ __launch_bounds__(256) void cmfd_sub_sq_partials_f64(
     }
 }
 
-// Coarse node eigensolver primitives (exact mirror of `HostCoarseLinAlg`).
+// Coarse node eigensolver primitives (exact mirror of host coarse lin-alg).
 
 /*@
   context_everywhere n >= 0;
@@ -1068,7 +1068,7 @@ extern "C" __global__ __launch_bounds__(256) void coarse_bicg_p_f64(
        && \pointer(v, n, write) && \pointer(s, n, write)
        && \pointer(z, n, write) && \pointer(t, n, write)
        && \pointer(status_out, 2, write);
-  ensures phi_t receives the bit-exact HostCoarseLinAlg BiCGSTAB iterate and
+  ensures phi_t receives the bit-exact host-reference BiCGSTAB iterate and
           status_out[0..2] receives (converged, iters);
 @*/
 extern "C" __global__ __launch_bounds__(256) void coarse_bicgstab_1block_f64(

@@ -1,12 +1,12 @@
 # Machine-Checked Layer 1 ↔ Layer 2 ↔ Layer 3 Bridge Map
 
-Maps **all `54/54` audited Layer 1 Rocq headline theorems** (verified against `scripts/check_rocq_assumptions.sh`, `rocq/theories/*.v`, and local harnesses by `scripts/check_bridge_map.sh`) to their corresponding domain model, Layer 2/3 artifacts inside this repository, shared hypotheses, and residual caveats.
+Maps **all `60/60` audited Layer 1 Rocq headline theorems** (verified against `scripts/check_rocq_assumptions.sh`, `rocq/theories/*.v`, and local harnesses by `scripts/check_bridge_map.sh`) to their corresponding domain model, Layer 2/3 artifacts inside this repository, shared hypotheses, and residual caveats.
 
-> **Semantic seam status:** Semi-automated (bit-exact `scripts/export_mox_k` coefficient certificate + `doc/BRIDGE-MAP.md` bijection check in CI + bounded `Kani` `f64` harnesses + `opgraph` symbolic DAG equivalence). Automated `Real`-to-`f64` refinement from Rocq to Rust/CUDA is out of scope.
+> **Semantic seam status:** Semi-automated (bit-exact `scripts/export_mox_k` coefficient certificate + mechanical `opgraph` Flocq AST emitter with `--check` SHA-256 freshness gate + `doc/BRIDGE-MAP.md` bijection check in CI + bounded `Kani` `f64` harnesses + `opgraph` symbolic DAG equivalence). Automated `Real`-to-`f64` refinement from Rocq to Rust/CUDA is out of scope.
 
 ---
 
-## 1. Complete 54-Theorem Layer 1 → Domain → Layer 2 / Layer 3 Map
+## 1. Complete 60-Theorem Layer 1 → Domain → Layer 2 / Layer 3 Map
 
 | Layer 1 Rocq Theorem | Module | Modeled Numerical Domain | Local Check / Artifact | Key Hypothesis / Caveat |
 | :--- | :--- | :--- | :--- | :--- |
@@ -64,6 +64,12 @@ Maps **all `54/54` audited Layer 1 Rocq headline theorems** (verified against `s
 | `two_pass_block_seq_sum_error_bound` | `rocq/theories/L1_7_GpuReductions.v` | `opgraph/cpp/kernels/cmfd_resident.cu` | `opgraph_cmfd_dot3_permuted_schedule_matches_blocked_dot3` | Sequential ascending pass-2 (depth `h_intra + length blocks`, `--fmad=false`) |
 | `spmv_row_fma_depth_d_bound` | `rocq/theories/L1_7_GpuReductions.v` | Fused-FMA SpMV row dot product | `opgraph/NVRTC_FLAGS.md` | Unconditional `error_N_FLT` bound for explicit `__fma_rn` depth-`d` tree (`+ len * (1 + gamma_u) * eta64`) |
 | `spmv_row_nofmad_depth_d1_bound` | `rocq/theories/L1_7_GpuReductions.v` | Non-fused SpMV row dot product | `opgraph/NVRTC_FLAGS.md` | Unconditional `error_N_FLT` bound for `--fmad=false` depth-`(d+1)` tree (`+ len * (1 + gamma_u) * eta64`) |
+| `opgraph_flocq_ast_count` | `rocq/theories/OpgraphFlocqAst.v` | Emitted `ExprDag` AST count | `opgraph/src/bin/export_opgraph_flocq.rs` | Exactly `4` live `opgraph` mirror ASTs exported with SHA-256 drift gate |
+| `opgraph_all_consts_binary64_format` | `rocq/theories/OpgraphFlocqAst.v` | Emitted dyadic `EConst m k` format | `opgraph/src/bin/export_opgraph_flocq.rs` | Every constant is exact `F2R (Float radix2 m k)` in `FLT_exp (-1074) 53` |
+| `opgraph_cmfd_scale_copy_real_eq` | `rocq/theories/OpgraphFlocqAst.v` | `cmfd_scale_copy_mirror` exact real semantics | `opgraph/src/bin/export_opgraph_flocq.rs` | `eval_real` equals `alpha * s0` |
+| `opgraph_cmfd_fission_y1_eq_neg2_y0` | `rocq/theories/OpgraphFlocqAst.v` | `cmfd_fission_mirror` `y[1]` vs `y[0]` | `opgraph/src/bin/export_opgraph_flocq.rs` | `eval_real` proves exact `y[1] = -2 * y[0]` over `R` |
+| `opgraph_cmfd_scale_copy_rnd_format` | `rocq/theories/OpgraphFlocqAst.v` | `cmfd_scale_copy_mirror` `eval_rnd` format | `opgraph/src/bin/export_opgraph_flocq.rs` | `eval_rnd` under `round radix2 (FLT_exp (-1074) 53) ZnearestE` lies in `FLT_exp` |
+| `opgraph_fma_horner_rnd_format` | `rocq/theories/OpgraphFlocqAst.v` | Horner `EFma` `eval_rnd` format | `opgraph/src/bin/export_opgraph_flocq.rs` | Single-rounding `EFma` (`rnd64 (a * b + c)`) lies in `FLT_exp (-1074) 53` |
 
 ---
 
@@ -71,6 +77,8 @@ Maps **all `54/54` audited Layer 1 Rocq headline theorems** (verified against `s
 
 | Layer Obligation | File | Proof / Test Mechanism |
 | :--- | :--- | :--- |
-| **SIMD Lane Congruence** | `layer2_rust/simd_lane/src/lib.rs` | Creusot (`34` files; `2` leaf impls / **`10` `#[trusted]` FP methods**, `load`/`store` proved in Creusot) + executable `axpy_simd_eq_scalar` + `check_simd4_matches_scalar_axpy_f64` (`alpha = 1.5`) |
-| **Host Controller Typestate & Panic Freedom** | `layer2_rust/host_audit/src/lib.rs` | Creusot (`24` files; `drive_to_termination` proved) + multi-step terminating `check_cmfd_cycle_terminates`, `check_batched_lane_offset_bounds`, `check_within_group_storage_no_panic` |
+| **SIMD Lane Congruence** | `layer2_rust/simd_lane/src/lib.rs` | Creusot (`34` files; `2` leaf impls / **`10` `#[trusted]` FP methods**, `load`/`store` proved in Creusot) + executable `axpy_simd_eq_scalar` + `3` Kani harnesses (`check_simd4_matches_scalar_axpy_f64`, `check_simd4_matches_scalar_fma_poly_f64`, `check_simd4_matches_scalar_envelope_accum_f64`) |
+| **Hardware SIMD Backends (Isolated `unsafe`)** | `layer2_rust/simd_arch/src/lib.rs` | `Neon2Lane` (`aarch64`, `vfmaq_f64` accumulator-first) + `Avx2Lane` (`x86_64`, compile-time `avx2+fma` gate); **`16` locked `unsafe {` blocks**, **`0` `#[trusted]`**, bit-exact `to_bits()` silicon test across 15 lengths |
+| **Host Controller, Witness & Lookup Safety** | `layer2_rust/host_audit/src/lib.rs` | Creusot (`34` files; `drive_to_termination`, `mod witness` `ValidatedGrid`, zero-`#[trusted]` `FloatLookupOps` / `lookup_interval_clamped`) + `4` Kani harnesses (`check_cmfd_cycle_terminates`, `check_batched_lane_offset_bounds`, `check_within_group_storage_no_panic`, `check_validated_grid_lookup_f64`) |
+| **Mechanical `ExprDag` → Flocq AST Emitter** | `opgraph/src/bin/export_opgraph_flocq.rs` | Unverified Rust AST emitter with pure-Rust FIPS-180-4 SHA-256 `--check` gate exporting `rocq/theories/OpgraphFlocqAst.v` (`4` ASTs, `F2R` dyadic constants, `eval_real`, `eval_rnd`, `eval_b64`) |
 | **Symbolic `ExprDag` & Branch-Trace Equivalence** | `opgraph/tests/opgraph_equiv.rs` | C++20 `-ffp-contract=off -Wall -Wextra -Werror` vs Rust mirrors over local `opgraph/cpp/kernels/` (`cram16`, `cram16_branches` full-branch trace parity, `cmfd_resident`, `40` CTA perms, **`7/7` negative mutations/divergence caught**) |

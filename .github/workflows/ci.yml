@@ -21,8 +21,10 @@ jobs:
         run: bash -n scripts/*.sh
       - name: Strict Rocq axiom & Qed. scan
         run: make check-axioms-strict
-      - name: Verify BRIDGE-MAP.md (54/54 theorem bijection & local harnesses)
+      - name: Verify BRIDGE-MAP.md (60/60 theorem bijection & local harnesses)
         run: make check-bridge-map
+      - name: Verify #[trusted] and unsafe { TCB locks
+        run: make check-trusted
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
@@ -30,6 +32,8 @@ jobs:
           components: rustfmt, clippy
       - name: Format & style checks (Rust, TOML, C++20, Rocq banners)
         run: make fmt-check
+      - name: Rustdoc (-D warnings) & doc-tests
+        run: make doc-check
       - name: Test & clippy layer2_rust workspace
         working-directory: layer2_rust
         run: |
@@ -89,7 +93,7 @@ jobs:
           opam install --yes --jobs="$(nproc)" ${PKGS}
       - name: Verify installed opam versions match rocq/atome-rocq.opam.switch
         run: opam exec -- make check-rocq-switch
-      - name: Build Rocq proofs out-of-tree (Dune) & audit 54 headline theorems
+      - name: Build Rocq proofs out-of-tree (Dune) & audit 60 headline theorems
         run: |
           opam exec -- make rocq
           make check-axioms-strict
@@ -109,6 +113,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang
       - name: Verify MoxKCoeffs.v freshness (standalone SHA-256 check)
         run: make export-mox-k-check
+      - name: Verify OpgraphFlocqAst.v freshness (standalone SHA-256 check)
+        run: make export-opgraph-flocq-check
       - name: Clippy & symbolic ExprDag op-graph equivalence suite
         run: make opgraph
 
@@ -141,13 +147,26 @@ jobs:
         working-directory: layer2_rust
         run: cargo +stable kani --workspace --output-format terse
 
-  # Single required aggregator check for branch protection covering every CI-runnable
-  # target in `make check-all`. (Creusot Why3 replay runs locally via `make layer2`
-  # until a shared Creusot/Why3 container image is published to GHCR.)
+  # Gate 6: executes once ghcr.io/atome-project/creusot-why3:0.16 is published
+  # publicly on GHCR. Kani runs separately in kani-verify above.
+  creusot-replay:
+    name: Creusot 0.16 / Why3 Replay (Gate 6)
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/atome-project/creusot-why3:0.16
+    steps:
+      - uses: actions/checkout@v6
+      - name: Replay all 68 Creusot/Why3 proof files in layer2_rust/
+        working-directory: layer2_rust
+        run: cargo creusot --replay
+
+  # Single required aggregator check for branch protection covering every CI job.
+  # Note: creusot-replay executes once ghcr.io/atome-project/creusot-why3:0.16 is
+  # published publicly on GHCR.
   ci-gate:
     name: Required CI Gate
     if: always()
-    needs: [fast-checks, rocq-replay, opgraph-and-export, kani-verify]
+    needs: [fast-checks, rocq-replay, opgraph-and-export, kani-verify, creusot-replay]
     runs-on: ubuntu-latest
     steps:
       - name: Require all CI jobs to succeed
@@ -156,7 +175,9 @@ jobs:
           echo "rocq-replay=${{ needs.rocq-replay.result }}"
           echo "opgraph-and-export=${{ needs.opgraph-and-export.result }}"
           echo "kani-verify=${{ needs.kani-verify.result }}"
+          echo "creusot-replay=${{ needs.creusot-replay.result }}"
           test "${{ needs.fast-checks.result }}" = "success"
           test "${{ needs.rocq-replay.result }}" = "success"
           test "${{ needs.opgraph-and-export.result }}" = "success"
           test "${{ needs.kani-verify.result }}" = "success"
+          test "${{ needs.creusot-replay.result }}" = "success"

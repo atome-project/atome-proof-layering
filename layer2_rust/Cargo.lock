@@ -10,6 +10,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "atome-simd-arch"
+version = "0.1.0"
+dependencies = [
+ "atome-simd-lane",
+]
+
+[[package]]
 name = "atome-simd-lane"
 version = "0.1.0"
 dependencies = [

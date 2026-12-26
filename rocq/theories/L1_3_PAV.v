@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: MIT *)
 (* ========================================================================== *)
-(* M11.1 — Rocq Layer 1 Proofs: L1_3_PAV                                      *)
+(* Layer 1 Rocq Proofs: L1_3_PAV                                              *)
 (*                                                                            *)
 (* Scope:                                                                     *)
 (*   - Weighted Pool Adjacent Violators (PAV) stack algorithm                 *)

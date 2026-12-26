@@ -1,0 +1,150 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 625 0 630 18 *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 631 8 631 23
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 631 28 631 48
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 631 53 631 75
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 634 14 634 50
+let%span slib'3 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 635 18 635 36
+let%span slib'4 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 635 39 635 40
+let%span slib'5 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 635 18 635 40
+let%span slib'6 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 626 4 626 8
+let%span slib'7 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 620 10 623 1
+let%span slib'8 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 552 28 552 32
+let%span slib'9 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 550 18 550 60
+let%span sinvariant = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/invariant.rs" 90 8 90 18
+let%span sord = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/logic/ord.rs" 70 8 70 21
+
+use creusot.float.Float64
+use creusot.int.UInt64
+use seq.Seq
+use creusot.prelude.Any
+use int.Int
+
+predicate precondition_is_finite (self: ()) (args: Float64.t)
+
+axiom precondition_fndef: forall args: Float64.t [precondition_is_finite () args]. (let x = args in true)
+    -> precondition_is_finite () args
+
+predicate postcondition_is_finite (self: ()) (args: Float64.t) (result: bool)
+
+axiom postcondition_fndef:
+  forall args: Float64.t, result: bool [postcondition_is_finite () args result]. postcondition_is_finite () args result
+    -> (let x = args in true)
+
+predicate postcondition_once_is_finite (self: ()) (args: Float64.t) (result: bool) =
+  postcondition_is_finite self args result
+
+meta "rewrite_def" predicate postcondition_once_is_finite
+
+let is_finite_O (x: Float64.t) (return (x'0: bool)) =
+{[@stop_split] [@expl:is_finite requires] precondition_is_finite () x}
+  any
+  [ return (result: bool) -> {[@stop_split] [@expl:is_finite ensures] postcondition_once_is_finite () x result}
+    (! return {result}) ]
+
+type tup3_f64_f64_f64 = { f0: Float64.t; f1: Float64.t; f2: Float64.t }
+
+predicate precondition_float_to_bin (self: ()) (args: tup3_f64_f64_f64)
+
+axiom precondition_fndef'0:
+  forall args: tup3_f64_f64_f64 [precondition_float_to_bin () args]. (let {f0 = x; f1 = origin; f2 = inv_step} = args in true)
+    -> precondition_float_to_bin () args
+
+predicate postcondition_float_to_bin (self: ()) (args: tup3_f64_f64_f64) (result: UInt64.t)
+
+axiom postcondition_fndef'0:
+  forall args: tup3_f64_f64_f64, result: UInt64.t [postcondition_float_to_bin () args result]. postcondition_float_to_bin () args result
+    -> (let {f0 = x; f1 = origin; f2 = inv_step} = args in true)
+
+predicate postcondition_once_float_to_bin (self: ()) (args: tup3_f64_f64_f64) (result: UInt64.t) =
+  postcondition_float_to_bin self args result
+
+meta "rewrite_def" predicate postcondition_once_float_to_bin
+
+let float_to_bin_O (x: Float64.t) (origin: Float64.t) (inv_step: Float64.t) (return (x'0: UInt64.t)) =
+{[@stop_split] [@expl:float_to_bin requires] precondition_float_to_bin () { f0 = x; f1 = origin; f2 = inv_step }}
+  any
+  [ return (result: UInt64.t) ->
+  {[@stop_split] [@expl:float_to_bin ensures] postcondition_once_float_to_bin () { f0 = x;
+                                                                                   f1 = origin;
+                                                                                   f2 = inv_step } result}
+    (! return {result}) ]
+
+type t_ValidatedGrid
+
+predicate invariant_ValidatedGrid [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 498 8 498 34] (self: t_ValidatedGrid)
+
+predicate inv_ValidatedGrid (_1: t_ValidatedGrid)
+
+axiom inv_axiom: forall _1: t_ValidatedGrid [inv_ValidatedGrid _1]. inv_ValidatedGrid _1 -> invariant_ValidatedGrid _1
+
+predicate invariant_ref_ValidatedGrid [@inline:trivial] (self: t_ValidatedGrid) = [%#sinvariant] inv_ValidatedGrid self
+
+meta "rewrite_def" predicate invariant_ref_ValidatedGrid
+
+predicate inv_ref_ValidatedGrid [@inline:trivial] (_1: t_ValidatedGrid) = invariant_ref_ValidatedGrid _1
+
+meta "rewrite_def" predicate inv_ref_ValidatedGrid
+
+function view_ValidatedGrid [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 508 8 508 33] (self: t_ValidatedGrid) : Seq.seq Float64.t
+
+predicate ge_log_Int [@inline:trivial] (self: int) (other: int) = [%#sord] other <= self
+
+meta "rewrite_def" predicate ge_log_Int
+
+let n_intervals (self: t_ValidatedGrid) (return (x: UInt64.t)) =
+{[@stop_split] [@expl:n_intervals 'self' type invariant] [%#slib'8] inv_ref_ValidatedGrid self}
+  any
+  [ return (result: UInt64.t) -> {[@stop_split] [@expl:n_intervals ensures] [%#slib'9] UInt64.t'int result
+      = Seq.length (view_ValidatedGrid self) - 1
+    /\ ge_log_Int (UInt64.t'int result) 1}
+    (! return {result}) ]
+
+type t_Option_usize = None | Some UInt64.t
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+let lookup_interval_clamped_O [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 625 0 630 18]
+  (grid: t_ValidatedGrid) (x: Float64.t) (origin: Float64.t) (inv_step: Float64.t) (return (x'0: t_Option_usize)) =
+{[@stop_split] [@expl:lookup_interval_clamped 'grid' type invariant] [%#slib'6] inv_ValidatedGrid grid}
+  (! bb0
+  [ bb0 = s0
+    [ s0 = is_finite_O [%#slib] {x} (fun (_x: bool) -> [ &_8 <- _x ] s1)
+    | s1 = any [ br0 -> {_8 = false} (! bb10) | br1 -> {_8} (! bb2) ] ]
+  | bb2 = s0
+    [ s0 = is_finite_O [%#slib'0] {origin} (fun (_x: bool) -> [ &_10 <- _x ] s1)
+    | s1 = any [ br0 -> {_10 = false} (! bb10) | br1 -> {_10} (! bb5) ] ]
+  | bb5 = s0
+    [ s0 = is_finite_O [%#slib'1] {inv_step} (fun (_x: bool) -> [ &_12 <- _x ] s1)
+    | s1 = any [ br0 -> {_12 = false} (! bb10) | br1 -> {_12} (! bb8) ] ]
+  | bb8 = s0
+    [ s0 = float_to_bin_O [%#slib'2] {x} {origin} {inv_step} (fun (_x: UInt64.t) -> [ &raw <- _x ] s1)
+    | s1 = n_intervals [%#slib'3] {grid} (fun (_x: UInt64.t) -> [ &_20 <- _x ] s2)
+    | s2 = UInt64.sub [%#slib'5] {_20} {[%#slib'4] (1: UInt64.t)} (fun (_x: UInt64.t) -> [ &max_bin <- _x ] s3)
+    | s3 = [ &_23 <- UInt64.lt raw max_bin ] s4
+    | s4 = any [ br0 -> {_23 = false} (! bb14) | br1 -> {_23} (! bb13) ] ]
+  | bb13 = s0 [ s0 = [ &_22 <- raw ] s1 | s1 = bb15 ]
+  | bb14 = s0 [ s0 = [ &_22 <- max_bin ] s1 | s1 = bb15 ]
+  | bb15 = s0 [ s0 = [ &_ret <- Some _22 ] s1 | s1 = return {_ret} ]
+  | bb10 = s0 [ s0 = [ &_ret <- None ] s1 | s1 = return {_ret} ] ]
+  [ & _ret: t_Option_usize = Any.any_l ()
+  | & grid: t_ValidatedGrid = grid
+  | & x: Float64.t = x
+  | & origin: Float64.t = origin
+  | & inv_step: Float64.t = inv_step
+  | & _8: bool = Any.any_l ()
+  | & _10: bool = Any.any_l ()
+  | & _12: bool = Any.any_l ()
+  | & raw: UInt64.t = Any.any_l ()
+  | & max_bin: UInt64.t = Any.any_l ()
+  | & _20: UInt64.t = Any.any_l ()
+  | & _22: UInt64.t = Any.any_l ()
+  | & _23: bool = Any.any_l () ])
+  [ return (result: t_Option_usize) ->
+  {[@stop_split] [@expl:lookup_interval_clamped ensures] [%#slib'7] match result with
+      | Some k -> UInt64.t'int k + 1 < Seq.length (view_ValidatedGrid grid)
+      | None -> true
+      end}
+    (! return {result}) ]

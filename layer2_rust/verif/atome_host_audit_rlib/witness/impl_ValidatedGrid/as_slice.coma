@@ -1,0 +1,56 @@
+(* #"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 531 8 531 43 *)
+
+(* witness::ValidatedGrid<'a> *)
+
+let%span slib = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 531 25 531 29
+let%span slib'0 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 529 18 529 56
+let%span slib'1 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 509 24 509 34
+let%span slib'2 = "/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 499 24 499 45
+let%span sinvariant = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/invariant.rs" 90 8 90 18
+let%span sord = "/Users/ugo/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/creusot-std-0.16.0/src/logic/ord.rs" 70 8 70 21
+
+use creusot.slice.Slice64
+use creusot.float.Float64
+use creusot.prelude.Any
+use seq.Seq
+use int.Int
+
+type t_ValidatedGrid = { grid: Slice64.slice Float64.t }
+
+predicate ge_log_Int [@inline:trivial] (self: int) (other: int) = [%#sord] other <= self
+
+meta "rewrite_def" predicate ge_log_Int
+
+predicate invariant_ValidatedGrid [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 498 8 498 34] (self: t_ValidatedGrid) =
+  [%#slib'2] ge_log_Int (Seq.length (Slice64.view self.grid)) 2
+
+predicate inv_ValidatedGrid (_1: t_ValidatedGrid)
+
+axiom inv_axiom [@rewrite]: forall _1: t_ValidatedGrid [inv_ValidatedGrid _1]. inv_ValidatedGrid _1
+    = invariant_ValidatedGrid _1
+
+predicate invariant_ref_ValidatedGrid [@inline:trivial] (self: t_ValidatedGrid) = [%#sinvariant] inv_ValidatedGrid self
+
+meta "rewrite_def" predicate invariant_ref_ValidatedGrid
+
+predicate inv_ref_ValidatedGrid [@inline:trivial] (_1: t_ValidatedGrid) = invariant_ref_ValidatedGrid _1
+
+meta "rewrite_def" predicate inv_ref_ValidatedGrid
+
+function view_ValidatedGrid [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 508 8 508 33] (self: t_ValidatedGrid) : Seq.seq Float64.t
+ = [%#slib'1] Slice64.view self.grid
+
+meta "compute_max_steps" 1000000
+
+meta "select_lsinst" "all"
+
+let as_slice [#"/Users/ugo/Info_projet_perso/atome-project/atome-proof-layering/layer2_rust/host_audit/src/lib.rs" 531 8 531 43]
+  (self: t_ValidatedGrid) (return (x: Slice64.slice Float64.t)) =
+{[@stop_split] [@expl:as_slice 'self' type invariant] [%#slib] inv_ref_ValidatedGrid self}
+  (! bb0
+  [ bb0 = s0 [ s0 = [ &_ret <- self.grid ] s1 | s1 = return {_ret} ] ]
+  [ & _ret: Slice64.slice Float64.t = Any.any_l () | & self: t_ValidatedGrid = self ])
+  [ return (result: Slice64.slice Float64.t) -> {[@stop_split] [@expl:as_slice ensures] [%#slib'0] Slice64.view result
+      = view_ValidatedGrid self
+    /\ ge_log_Int (Seq.length (Slice64.view result)) 2}
+    (! return {result}) ]

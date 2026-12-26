@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: MIT *)
 (* ========================================================================== *)
-(* M11.2 — Rocq Layer 1 Proofs: L1_5_F32Precond                               *)
+(* Layer 1 Rocq Proofs: L1_5_F32Precond                                       *)
 (*                                                                            *)
 (* Scope:                                                                     *)
 (*   - Normal-range binary32 reciprocal and binary64 -> binary32 cast safety  *)

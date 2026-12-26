@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: MIT *)
 (* ========================================================================== *)
-(* M11.1 — Rocq Layer 1 Proofs: L1_2_TTQuant                                  *)
+(* Layer 1 Rocq Proofs: L1_2_TTQuant                                          *)
 (*                                                                            *)
 (* Scope:                                                                     *)
 (*   - Orthogonal-projector TT-SVD truncation tail bounds                     *)

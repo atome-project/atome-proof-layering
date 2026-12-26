@@ -1,6 +1,6 @@
 (* SPDX-License-Identifier: MIT *)
 (* ========================================================================== *)
-(* M11.1 — Rocq Layer 1 Proofs: L1_1_Ozaki                                    *)
+(* Layer 1 Rocq Proofs: L1_1_Ozaki                                            *)
 (*                                                                            *)
 (* Scope:                                                                     *)
 (*   - Multi-slice INT8 -> i64 -> binary64 dot-product reconstruction bounds  *)
@@ -214,7 +214,7 @@ Proof.
   unfold dp4a_word. lia.
 Qed.
 
-(* 8-word (32-byte) tile dot matching `dev_mma_m16n8k32_s8` over Z. *)
+(* 8-word (32-byte) tile dot modeling `mma.sync.m16n8k32` over Z. *)
 Definition mma_tile_dot (ta tb : list (list Z)) : Z :=
   flat_dp4a_dot ta tb 0.
 
@@ -689,7 +689,7 @@ Fixpoint ozaki_triang_dot_R (ea eb : Z) (a b : list R) (S : nat) : R :=
   | _, _ => 0
   end.
 
-(* Concrete S-diagonal binary64 reconstruction loop matching `atg_int8_kernels.cu`. *)
+(* Concrete S-diagonal binary64 reconstruction loop for Ozaki INT8 GEMM. *)
 Fixpoint ozaki_f64_reconstruct (ea eb : Z) (diag_Z : nat → Z) (d_count : nat) : R :=
   match d_count with
   | O => 0

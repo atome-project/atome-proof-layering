@@ -1,21 +1,25 @@
 # SPDX-License-Identifier: MIT
 ROCQ_SWITCH ?= atome-rocq
 
-.PHONY: help fmt fmt-check check-axioms check-axioms-strict check-assumptions check-rocq-switch check-bridge-map export-mox-k-check rocq rocq-clean layer2 opgraph check-all
+.PHONY: help fmt fmt-check doc-check check-axioms check-axioms-strict check-assumptions check-rocq-switch check-bridge-map check-trusted export-mox-k-check export-opgraph-flocq export-opgraph-flocq-check rocq rocq-clean layer2 opgraph check-all
 
 help:
 	@echo "atome-proof-layering targets:"
 	@echo "  make fmt                  Format Rust (rustfmt.toml) and C++20 (.clang-format)"
 	@echo "  make fmt-check            Check formatting, SPDX headers, and 90/79/80-col banners"
+	@echo "  make doc-check            Build rustdoc (-D warnings) across all Rust crates & run doc-tests"
 	@echo "  make check-axioms         Fail closed on uncommented Admitted/admit./Abort./Axiom/Parameter/Conjecture"
 	@echo "  make check-axioms-strict  Same as check-axioms, plus require Qed. in every rocq/theories/*.v file"
-	@echo "  make check-assumptions    Run Print Assumptions on all 54 headline Layer 1 theorems"
+	@echo "  make check-assumptions    Run Print Assumptions on all 60 headline Layer 1 theorems"
 	@echo "  make check-rocq-switch    Verify installed opam packages match rocq/atome-rocq.opam.switch"
 	@echo "  make check-bridge-map     Verify doc/BRIDGE-MAP.md matches Rocq theorems and local harnesses"
+	@echo "  make check-trusted        Verify exact #[trusted] (simd_lane=10) and unsafe { (simd_arch=16) locks"
 	@echo "  make export-mox-k-check   Verify rocq/theories/MoxKCoeffs.v matches Carbajo (2001) SHA-256"
+	@echo "  make export-opgraph-flocq       Regenerate rocq/theories/OpgraphFlocqAst.v from opgraph ExprDag mirrors"
+	@echo "  make export-opgraph-flocq-check Verify rocq/theories/OpgraphFlocqAst.v matches live opgraph mirrors"
 	@echo "  make rocq                 Build rocq/theories/*.v out-of-tree via Dune (rocq/_build/)"
 	@echo "  make rocq-clean           Remove compiled Rocq/Dune build output under rocq/"
-	@echo "  make layer2               Test, lint, Creusot-replay, and Kani-check layer2_rust/ (host_audit + simd_lane)"
+	@echo "  make layer2               Test, lint, Creusot-replay, and Kani-check layer2_rust/ (host_audit + simd_lane + simd_arch)"
 	@echo "  make opgraph              Clippy + C++20 <-> Rust symbolic ExprDag equivalence + mutation tests"
 	@echo "  make check-all            Run the complete standalone verification suite"
 
@@ -37,6 +41,13 @@ fmt-check:
 	./scripts/check_cpp_style.sh
 	./scripts/check_rocq_style.sh
 
+doc-check:
+	cd layer2_rust && RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --locked
+	cd layer2_rust && cargo test --workspace --doc --locked
+	cd opgraph && RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
+	cd opgraph && cargo test --doc --locked
+	cd scripts/export_mox_k && RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --locked
+
 check-axioms:
 	./scripts/check_rocq_axioms.sh
 
@@ -52,8 +63,17 @@ check-rocq-switch:
 check-bridge-map:
 	./scripts/check_bridge_map.sh
 
+check-trusted:
+	./scripts/check_trusted_count.sh
+
 export-mox-k-check:
 	cargo run --manifest-path scripts/export_mox_k/Cargo.toml -- --check
+
+export-opgraph-flocq:
+	cargo run --manifest-path opgraph/Cargo.toml --bin export_opgraph_flocq
+
+export-opgraph-flocq-check:
+	cargo run --manifest-path opgraph/Cargo.toml --bin export_opgraph_flocq -- --check
 
 rocq:
 	@if command -v dune >/dev/null 2>&1 && command -v rocq >/dev/null 2>&1; then \
@@ -84,4 +104,4 @@ opgraph:
 	cargo clippy --manifest-path opgraph/Cargo.toml --all-targets -- -D warnings
 	cargo test --manifest-path opgraph/Cargo.toml -- --nocapture
 
-check-all: fmt-check rocq check-rocq-switch check-axioms-strict check-assumptions export-mox-k-check layer2 opgraph check-bridge-map
+check-all: fmt-check doc-check check-trusted export-opgraph-flocq-check rocq check-rocq-switch check-axioms-strict check-assumptions export-mox-k-check layer2 opgraph check-bridge-map

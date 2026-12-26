@@ -2,8 +2,8 @@
 
 //! Verified host-driver typestate, checked indexing, and lifetime-bound cache sharing.
 //!
-//! Provides the four structural patterns that eliminate empty-`Vec` sentinel panics,
-//! raw pointer cache keys, and unchecked flat offsets:
+//! Provides the five structural patterns that eliminate empty-`Vec` sentinel panics,
+//! raw pointer cache keys, unchecked flat offsets, and unverified float-to-index seams:
 //!
 //! 1. [`WithinGroupStorage`] — exhaustive enum replacing empty-`Vec` sentinels (`Full` vs
 //!    `SteadyCompact`), making full-only indexing on a compact operator unrepresentable.
@@ -13,7 +13,11 @@
 //!    bounds-checked slice indexing (`clippy::indexing_slicing` denied crate-wide).
 //! 4. [`SharedXsLease`] — borrow-checked lifetime wrapper replacing raw pointer-address cache
 //!    keys (`unsafe_code` forbidden workspace-wide).
+//! 5. [`ValidatedGrid`] (`mod witness`) + [`FloatLookupOps`] / [`lookup_interval_clamped`] —
+//!    strict submodule-encapsulated witness type paired with a zero-`#[trusted]` opaque FP
+//!    trait and safe integer bounds guard for float-to-index transitions.
 
+#![forbid(unsafe_code)]
 #![deny(clippy::indexing_slicing)]
 #![cfg_attr(
     creusot,
@@ -31,6 +35,18 @@ use creusot_std::prelude::*;
 ///
 /// Eliminates empty-`Vec` sentinel fields so callers cannot accidentally index
 /// full-only operator arrays on a steady compact state.
+///
+/// # Examples
+///
+/// ```
+/// use atome_host_audit::WithinGroupStorage;
+///
+/// let compact: WithinGroupStorage<u32, u32> = WithinGroupStorage::SteadyCompact(vec![10, 20]);
+/// assert!(compact.is_steady_compact());
+/// assert_eq!(compact.compact_groups(), 2);
+/// assert_eq!(compact.get_compact(1), Some(&20));
+/// assert_eq!(compact.get_full(0), None);
+/// ```
 #[derive(core::clone::Clone)]
 #[cfg_attr(not(creusot), derive(Debug, core::cmp::PartialEq, core::cmp::Eq))]
 pub enum WithinGroupStorage<F, C> {
@@ -78,6 +94,19 @@ pub enum CmfdEvent {
 // - structures section                                                               - //
 
 /// Finite-budget host-driver controller for CMFD cycle transitions.
+///
+/// # Examples
+///
+/// ```
+/// use atome_host_audit::{CmfdController, CmfdEvent, CmfdPhase};
+///
+/// let mut ctrl = CmfdController::new(4, 1, false);
+/// ctrl.step(CmfdEvent::RequestRenew);
+/// assert_eq!(ctrl.phase, CmfdPhase::RenewCoarse);
+/// // Compact storage forbids Wielandt fallback and fails closed instead of panicking.
+/// ctrl.step(CmfdEvent::RequestFallback);
+/// assert_eq!(ctrl.phase, CmfdPhase::Failed);
+/// ```
 #[derive(core::clone::Clone, Copy)]
 #[cfg_attr(not(creusot), derive(Debug, core::cmp::PartialEq, core::cmp::Eq))]
 pub struct CmfdController {
@@ -96,6 +125,18 @@ pub struct CmfdController {
 }
 
 /// Verified flat `(lane, group)` indexing helper for batched GPU host marshaling.
+///
+/// # Examples
+///
+/// ```
+/// use atome_host_audit::BatchedLaneLayout;
+///
+/// let layout = BatchedLaneLayout::try_new(2, 3).expect("fits in usize");
+/// let buf = [10, 20, 30, 40, 50, 60];
+/// assert_eq!(layout.offset(1, 2), Some(5));
+/// assert_eq!(layout.get_entry(&buf, 1, 2), Some(&60));
+/// assert_eq!(layout.offset(2, 0), None);
+/// ```
 #[derive(core::clone::Clone, Copy)]
 #[cfg_attr(not(creusot), derive(Debug, core::cmp::PartialEq, core::cmp::Eq))]
 pub struct BatchedLaneLayout {
@@ -105,10 +146,22 @@ pub struct BatchedLaneLayout {
     pub n_groups: usize,
 }
 
-/// Borrow-checked lease replacing raw pointer-address cache keys (`SharedConstantXs<'t>`).
+/// Borrow-checked lease replacing raw pointer-address cache keys.
 ///
 /// The lifetime `'t` statically prevents the underlying host cross-section slice from being
 /// dropped or reallocated while any batched GPU lane still references this lease.
+///
+/// # Examples
+///
+/// ```
+/// use atome_host_audit::SharedXsLease;
+///
+/// let xs = [1.0_f64, 2.0, 3.0];
+/// let lease = SharedXsLease::new(&xs, 7);
+/// assert!(lease.matches_generation(7));
+/// assert_eq!(lease.generation(), 7);
+/// assert_eq!(lease.as_slice(), &xs);
+/// ```
 #[derive(core::clone::Clone, Copy)]
 #[cfg_attr(not(creusot), derive(Debug))]
 pub struct SharedXsLease<'t, T> {
@@ -222,7 +275,7 @@ impl CmfdController {
         }
     }
 
-    /// Advances the CMFD controller by one event, preserving [`Self::inv`].
+    /// Advances the CMFD controller by one event, preserving `Self::inv`.
     ///
     /// * Guarantees `steps` never exceeds `max_steps` and never overflows `usize`.
     /// * Guarantees `renewals` never exceeds `max_renewals`.
@@ -420,9 +473,222 @@ impl<'t, T> SharedXsLease<'t, T> {
     }
 }
 
+// - witness section                                                                  - //
+
+mod witness {
+    #[cfg(creusot)]
+    use creusot_std::invariant::Invariant;
+    use creusot_std::prelude::*;
+
+    /// Encapsulated witness guaranteeing a grid slice contains at least two knots
+    /// (at least one lookup interval).
+    ///
+    /// Keeping `grid` private inside `mod witness` prevents sibling functions in the
+    /// parent module from forging or mutating the validated length invariant directly.
+    #[derive(core::clone::Clone, Copy)]
+    #[cfg_attr(not(creusot), derive(Debug))]
+    pub struct ValidatedGrid<'a> {
+        /// Private backing knot slice guaranteed to have length `>= 2`.
+        grid: &'a [f64],
+    }
+
+    #[cfg(creusot)]
+    impl Invariant for ValidatedGrid<'_> {
+        #[logic(open(self))]
+        fn invariant(self) -> bool {
+            pearlite! { self.grid@.len() >= 2 }
+        }
+    }
+
+    #[cfg(creusot)]
+    impl View for ValidatedGrid<'_> {
+        type ViewTy = Seq<f64>;
+
+        #[logic(open(self))]
+        fn view(self) -> Seq<f64> {
+            pearlite! { self.grid@ }
+        }
+    }
+
+    impl<'a> ValidatedGrid<'a> {
+        /// Constructs a [`ValidatedGrid`] witness if `grid.len() >= 2`, else returns `None`.
+        #[ensures(match result {
+            Some(g) => g@ == grid@ && grid@.len() >= 2,
+            None => grid@.len() < 2,
+        })]
+        #[must_use]
+        pub fn new(grid: &'a [f64]) -> Option<Self> {
+            if grid.len() >= 2 {
+                Some(Self { grid })
+            } else {
+                None
+            }
+        }
+
+        /// Returns the validated backing slice.
+        #[ensures(result@ == self@ && result@.len() >= 2)]
+        #[must_use]
+        pub fn as_slice(&self) -> &'a [f64] {
+            self.grid
+        }
+
+        /// Returns the number of grid knots (always `>= 2`).
+        #[ensures(result@ == self@.len() && result@ >= 2)]
+        #[must_use]
+        pub fn len(&self) -> usize {
+            self.grid.len()
+        }
+
+        /// Always returns `false` because a [`ValidatedGrid`] holds at least two knots.
+        #[ensures(!result)]
+        #[must_use]
+        pub fn is_empty(&self) -> bool {
+            false
+        }
+
+        /// Returns the number of intervals `len() - 1` (always `>= 1`).
+        #[ensures(result@ == self@.len() - 1 && result@ >= 1)]
+        #[must_use]
+        pub fn n_intervals(&self) -> usize {
+            self.grid.len() - 1
+        }
+
+        /// Bounds-checked fetch of interval `(grid[idx], grid[idx + 1])`.
+        #[ensures(match result {
+            Some(_) => idx@ + 1 < self@.len(),
+            None => idx@ + 1 >= self@.len(),
+        })]
+        #[must_use]
+        pub fn get_interval(&self, idx: usize) -> Option<(f64, f64)> {
+            let &lo = self.grid.get(idx)?;
+            let next = idx.checked_add(1)?;
+            let &hi = self.grid.get(next)?;
+            Some((lo, hi))
+        }
+    }
+}
+
+pub use witness::ValidatedGrid;
+
+// - traits section                                                                   - //
+
+/// Zero-`#[trusted]` opaque floating-point leaf contract for verified grid lookups.
+///
+/// Creusot treats these methods as unconstrained leaves so the integer clamping,
+/// fail-closed non-finite guard, and interval indexing are proved universally without
+/// hiding control flow behind `#[cfg(not(creusot))]` or trusting bounds promises.
+pub trait FloatLookupOps {
+    /// Opaque runtime finiteness guard (fail-closed on `NaN` or infinity).
+    fn is_finite(x: f64) -> bool;
+    /// Opaque float-to-bin index proposal (clamped in safe Rust before indexing).
+    fn float_to_bin(x: f64, origin: f64, inv_step: f64) -> usize;
+}
+
+/// Zero-sized runtime implementor of [`FloatLookupOps`] using native IEEE-754 `f64`.
+#[cfg(not(creusot))]
+pub struct NativeFloatLookup;
+
+#[cfg(not(creusot))]
+#[allow(
+    clippy::inline_always,
+    reason = "ZST trait leaf wrapper must inline away to match bare f64 lookup codegen"
+)]
+impl FloatLookupOps for NativeFloatLookup {
+    #[inline(always)]
+    fn is_finite(x: f64) -> bool {
+        x.is_finite()
+    }
+
+    #[inline(always)]
+    #[allow(
+        clippy::cast_possible_truncation,
+        clippy::cast_sign_loss,
+        reason = "saturating float-to-usize proposal is clamped immediately in safe Rust"
+    )]
+    fn float_to_bin(x: f64, origin: f64, inv_step: f64) -> usize {
+        ((x - origin) * inv_step).floor() as usize
+    }
+}
+
 // - functions section                                                                - //
 
+/// Computes a safe, clamped interval index for `x` against a [`ValidatedGrid`].
+///
+/// Fails closed with `None` if any floating-point input is non-finite. The proposed
+/// index from [`FloatLookupOps::float_to_bin`] is unconstrained to Creusot and clamped
+/// immediately via a verified integer guard so `k < grid.len() - 1` holds unconditionally.
+#[ensures(match result {
+    Some(k) => k@ + 1 < grid@.len(),
+    None => true,
+})]
+#[must_use]
+pub fn lookup_interval_clamped<O: FloatLookupOps>(
+    grid: ValidatedGrid<'_>,
+    x: f64,
+    origin: f64,
+    inv_step: f64,
+) -> Option<usize> {
+    if !O::is_finite(x) || !O::is_finite(origin) || !O::is_finite(inv_step) {
+        return None;
+    }
+    let raw = O::float_to_bin(x, origin, inv_step);
+    let max_bin = grid.n_intervals() - 1;
+    Some(if raw < max_bin { raw } else { max_bin })
+}
+
+/// Fetches `(idx, grid[idx], grid[idx + 1])` via [`lookup_interval_clamped`] and
+/// [`ValidatedGrid::get_interval`], proving in-bounds access for all traces.
+#[ensures(match result {
+    Some((k, _, _)) => k@ + 1 < grid@.len(),
+    None => true,
+})]
+#[must_use]
+pub fn fetch_interval_clamped<O: FloatLookupOps>(
+    grid: ValidatedGrid<'_>,
+    x: f64,
+    origin: f64,
+    inv_step: f64,
+) -> Option<(usize, f64, f64)> {
+    let idx = lookup_interval_clamped::<O>(grid, x, origin, inv_step)?;
+    let (lo, hi) = grid.get_interval(idx)?;
+    Some((idx, lo, hi))
+}
+
+/// Runtime IEEE-754 `f64` convenience wrapper over [`fetch_interval_clamped`].
+///
+/// # Examples
+///
+/// ```
+/// use atome_host_audit::{ValidatedGrid, lookup_interval_f64};
+///
+/// let knots = [0.0_f64, 1.0, 2.0, 3.0];
+/// let grid = ValidatedGrid::new(&knots).expect("at least 2 knots");
+/// assert_eq!(lookup_interval_f64(grid, 1.25, 0.0, 1.0), Some((1, 1.0, 2.0)));
+/// assert_eq!(lookup_interval_f64(grid, -5.0, 0.0, 1.0), Some((0, 0.0, 1.0)));
+/// assert_eq!(lookup_interval_f64(grid, 99.0, 0.0, 1.0), Some((2, 2.0, 3.0)));
+/// assert_eq!(lookup_interval_f64(grid, f64::NAN, 0.0, 1.0), None);
+/// ```
+#[cfg(not(creusot))]
+#[must_use]
+pub fn lookup_interval_f64(
+    grid: ValidatedGrid<'_>,
+    x: f64,
+    origin: f64,
+    inv_step: f64,
+) -> Option<(usize, f64, f64)> {
+    fetch_interval_clamped::<NativeFloatLookup>(grid, x, origin, inv_step)
+}
+
 /// Counts active lanes inside a host mask slice without panicking or overflowing.
+///
+/// # Examples
+///
+/// ```
+/// use atome_host_audit::count_active_lanes;
+///
+/// assert_eq!(count_active_lanes(&[true, false, true, true]), 3);
+/// assert_eq!(count_active_lanes(&[]), 0);
+/// ```
 #[ensures(result@ <= mask@.len())]
 #[must_use]
 pub fn count_active_lanes(mask: &[bool]) -> usize {
@@ -535,6 +801,54 @@ mod tests {
         assert_eq!(lease.generation(), 42);
         assert_eq!(lease.as_slice().len(), 3);
     }
+
+    /// Confirms `ValidatedGrid` rejects short slices, clamps out-of-range finite inputs,
+    /// and fails closed on `NaN` and infinities.
+    #[test]
+    fn validated_grid_lookup_clamps_and_fails_closed() {
+        assert!(ValidatedGrid::new(&[]).is_none());
+        assert!(ValidatedGrid::new(&[1.0]).is_none());
+
+        let knots = [0.0_f64, 1.0, 2.0, 3.0];
+        let Some(grid) = ValidatedGrid::new(&knots) else {
+            assert!(
+                ValidatedGrid::new(&knots).is_some(),
+                "4-knot grid must be valid"
+            );
+            return;
+        };
+        assert_eq!(grid.len(), 4);
+        assert!(!grid.is_empty());
+        assert_eq!(grid.n_intervals(), 3);
+        assert_eq!(grid.as_slice(), &knots);
+        assert_eq!(grid.get_interval(3), None);
+
+        assert_eq!(
+            lookup_interval_f64(grid, -10.0, 0.0, 1.0),
+            Some((0, 0.0, 1.0))
+        );
+        assert_eq!(
+            lookup_interval_f64(grid, 0.5, 0.0, 1.0),
+            Some((0, 0.0, 1.0))
+        );
+        assert_eq!(
+            lookup_interval_f64(grid, 1.9, 0.0, 1.0),
+            Some((1, 1.0, 2.0))
+        );
+        assert_eq!(
+            lookup_interval_f64(grid, 2.1, 0.0, 1.0),
+            Some((2, 2.0, 3.0))
+        );
+        assert_eq!(
+            lookup_interval_f64(grid, 50.0, 0.0, 1.0),
+            Some((2, 2.0, 3.0))
+        );
+        assert_eq!(lookup_interval_f64(grid, f64::NAN, 0.0, 1.0), None);
+        assert_eq!(lookup_interval_f64(grid, f64::INFINITY, 0.0, 1.0), None);
+        assert_eq!(lookup_interval_f64(grid, f64::NEG_INFINITY, 0.0, 1.0), None);
+        assert_eq!(lookup_interval_f64(grid, 1.0, f64::NAN, 1.0), None);
+        assert_eq!(lookup_interval_f64(grid, 1.0, 0.0, f64::INFINITY), None);
+    }
 }
 
 #[cfg(kani)]
@@ -615,6 +929,34 @@ mod kani_proofs {
             kani::cover!(v == 11);
         } else {
             kani::assert(g >= 2, "oob compact returns None");
+        }
+    }
+
+    /// Bounded symbolic proof that `lookup_interval_f64` fails closed on non-finite `x`
+    /// and always returns an in-bounds interval `(grid[idx], grid[idx + 1])` when finite.
+    #[kani::proof]
+    fn check_validated_grid_lookup_f64() {
+        let knots = [0.0_f64, 1.0, 2.0, 3.0];
+        let Some(grid) = ValidatedGrid::new(&knots) else {
+            kani::assert(false, "4-knot grid must be valid");
+            return;
+        };
+        let x: f64 = kani::any();
+        let got = lookup_interval_f64(grid, x, 0.0, 1.0);
+        if !x.is_finite() {
+            kani::assert(got.is_none(), "non-finite x must fail closed");
+            kani::cover!(got.is_none());
+        } else if let Some((idx, lo, hi)) = got {
+            kani::assert(idx + 1 < 4, "interval index strictly in bounds");
+            let want_lo = knots.get(idx).copied().unwrap_or(f64::NAN);
+            let want_hi = knots.get(idx + 1).copied().unwrap_or(f64::NAN);
+            kani::assert(lo.to_bits() == want_lo.to_bits(), "exact lower knot");
+            kani::assert(hi.to_bits() == want_hi.to_bits(), "exact upper knot");
+            kani::cover!(idx == 0);
+            kani::cover!(idx == 1);
+            kani::cover!(idx == 2);
+        } else {
+            kani::assert(false, "finite x on valid grid must return interval");
         }
     }
 }
