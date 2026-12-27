@@ -103,7 +103,7 @@ cmfd_block_reduce_sum_256(const atome::f64 val, atome::f64* sdata)
     return 0.0;
 }
 
-// Deterministic 256-thread block triple-sum reduction (binary tree s = 128..1).
+// Deterministic 256-thread block triple-sum reduction (tree s = 128..1).
 __device__ __forceinline__ void cmfd_block_reduce_sum3_256(const atome::f64 v0,
                                                            const atome::f64 v1,
                                                            const atome::f64 v2,

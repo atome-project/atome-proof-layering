@@ -24,7 +24,7 @@ For the mathematical problem statement being verified, see [`PROBLEM.md`](PROBLE
 
 ```text
 .
-├── .github/workflows/ci.yml              # CI (fast-checks, rocq-replay, opgraph-and-export, kani-verify, ci-gate)
+├── .github/workflows/ci.yml              # CI (fast-checks, rocq-replay, opgraph-and-export, kani-verify, creusot-replay, ci-gate)
 ├── .clang-format                         # C++20 formatting configuration
 ├── LICENSE                               # MIT License
 ├── Makefile                              # Unified standalone verification targets

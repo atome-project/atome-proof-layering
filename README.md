@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/atome-project/atome-proof-layering/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/atome-project/atome-proof-layering/actions/workflows/ci.yml)
 
-**Zero-install audit:** browse the [CI workflow runs](https://github.com/atome-project/atome-proof-layering/actions/workflows/ci.yml) for Rocq proof replay, the 60-theorem `Print Assumptions` audit, 7 Kani harnesses, coefficient & `ExprDag` SHA-256 checks, `#[trusted]`/`unsafe {` locks, and the `creusot-replay` job (`ghcr.io/atome-project/creusot-why3:0.16`, awaiting initial public GHCR image publish; also runnable locally via `make layer2`).
+**Zero-install audit:** browse the [CI workflow runs](https://github.com/atome-project/atome-proof-layering/actions/workflows/ci.yml) for Rocq proof replay, the 60-theorem `Print Assumptions` audit, 7 Kani harnesses, coefficient & `ExprDag` SHA-256 checks, `#[trusted]`/`unsafe {` locks, and the `creusot-replay` job (`ghcr.io/atome-project/creusot-why3:0.16`, also runnable locally via `make layer2`).
 
 A standalone repository demonstrating a three-layer formal verification methodology on a small, bounded scientific-computing problem: core numerical algorithms, Rust host control and SIMD loops, and CUDA C++20 kernels extracted from a coupled solver core.
 

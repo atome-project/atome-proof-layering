@@ -185,7 +185,7 @@ sequenceDiagram
 
 ## 5. Local Verification & Fail-Closed CI Gate
 
-Every check in `Makefile` maps directly to the five parallel jobs in `.github/workflows/ci.yml`, converging on one required status check (`ci-gate`). The `creusot-replay` job runs inside `ghcr.io/atome-project/creusot-why3:0.16` (wired into `ci-gate`, awaiting initial public GHCR image publish):
+Every check in `Makefile` maps directly to the five parallel jobs in `.github/workflows/ci.yml`, converging on one required status check (`ci-gate`). The `creusot-replay` job runs inside `ghcr.io/atome-project/creusot-why3:0.16`:
 
 <div align="center">
 
