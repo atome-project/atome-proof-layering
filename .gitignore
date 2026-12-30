@@ -18,3 +18,4 @@ opgraph/build/
 
 # Local editor configuration (contains machine-specific paths)
 .vscode/
+.DS_Store

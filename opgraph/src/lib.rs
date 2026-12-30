@@ -1034,7 +1034,10 @@ fn cmag_safe(re: Real64, im: Real64) -> Real64 {
 
 /// Exact symbolic mirror of `cram16_batched_ipf_f64` from `cram16_batched.cu`
 /// (single substep, single cycle).
-#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "matches exact cram16_batched_ipf CUDA kernel parameter list"
+)]
 pub fn cram16_batched_ipf_mirror(
     n_zones: usize,
     n_rows: usize,

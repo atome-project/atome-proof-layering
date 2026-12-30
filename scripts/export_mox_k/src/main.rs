@@ -102,7 +102,7 @@ fn sha256_coeffs_hex(coeffs: &[[f64; DEG_P1]; N_PANELS]) -> String {
     let digest = hasher.finalize();
     let mut hex = String::with_capacity(64);
     for b in digest {
-        write!(hex, "{b:02x}").expect("write hex byte");
+        let _ = write!(hex, "{b:02x}");
     }
     hex
 }
@@ -384,10 +384,22 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    let file = File::create(&out_path).expect("create MoxKCoeffs.v");
+    let file = match File::create(&out_path) {
+        Ok(file) => file,
+        Err(err) => {
+            eprintln!("FAIL: cannot create {}: {err}", out_path.display());
+            return ExitCode::FAILURE;
+        }
+    };
     let mut writer = BufWriter::new(file);
-    write_mox_k_v(&mut writer, &coeffs, &digest).expect("write MoxKCoeffs.v");
-    writer.flush().expect("flush MoxKCoeffs.v");
+    if let Err(err) = write_mox_k_v(&mut writer, &coeffs, &digest) {
+        eprintln!("FAIL: cannot write {}: {err}", out_path.display());
+        return ExitCode::FAILURE;
+    }
+    if let Err(err) = writer.flush() {
+        eprintln!("FAIL: cannot flush {}: {err}", out_path.display());
+        return ExitCode::FAILURE;
+    }
     println!(
         "Wrote {} (64 panels x 10 coeffs, sha256={digest})",
         out_path.display()
