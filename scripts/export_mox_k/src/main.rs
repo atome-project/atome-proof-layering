@@ -19,7 +19,7 @@
 //! cargo run --manifest-path scripts/export_mox_k/Cargo.toml -- --check # streaming CI drift check
 //! ```
 
-use std::fmt::Write as _;
+use std::fmt::{self, Write as _};
 use std::fs::File;
 use std::io::{self, BufWriter, Read, Write as _};
 use std::path::PathBuf;
@@ -42,6 +42,85 @@ const T_MIN: f64 = 298.15;
 /// Upper temperature bound of the tabulated MOX conductivity domain (in Kelvin).
 const T_MAX: f64 = 3100.0;
 
+/// CLI usage text printed on `--help`/`-h` (stdout).
+const USAGE: &str = "\
+Usage: export-mox-k [OPTIONS]
+
+Exports 64x10 Carbajo (2001) fresh-MOX Chebyshev coefficients into
+rocq/theories/MoxKCoeffs.v.
+
+Options:
+  --check       Verify byte-for-byte freshness without modifying the output file
+  -h, --help    Print this help message and exit
+
+Exit codes:
+  0  Success (or --help)
+  1  I/O error
+  2  Unknown command-line argument
+  3  Numerical verification or drift mismatch (--check)";
+
+// - enumerations section                                                             - //
+
+/// Typed errors mapped to CLI exit codes (`1` I/O, `2` usage, `3` numerical/drift).
+#[derive(Debug)]
+enum MoxError {
+    /// Invalid or unknown command-line argument (exit `2`).
+    Usage(String),
+    /// Non-finite value, roundtrip mismatch, or Clenshaw error > 1e-12 (exit `3`).
+    Numerical(String),
+    /// Output file drifted from the generator output in `--check` mode (exit `3`).
+    Drift(String),
+    /// Filesystem I/O failure with action and path context (exit `1`).
+    Io {
+        action: &'static str,
+        path: PathBuf,
+        source: io::Error,
+    },
+}
+
+impl MoxError {
+    /// Returns the documented process exit code for this error variant.
+    fn exit_code(&self) -> ExitCode {
+        match self {
+            Self::Io { .. } => ExitCode::from(1),
+            Self::Usage(_) => ExitCode::from(2),
+            Self::Numerical(_) | Self::Drift(_) => ExitCode::from(3),
+        }
+    }
+}
+
+impl fmt::Display for MoxError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Usage(msg) | Self::Numerical(msg) | Self::Drift(msg) => {
+                write!(f, "{msg}")
+            }
+            Self::Io {
+                action,
+                path,
+                source,
+            } => write!(f, "cannot {action} {}: {source}", path.display()),
+        }
+    }
+}
+
+impl std::error::Error for MoxError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Io { source, .. } => Some(source),
+            Self::Usage(_) | Self::Numerical(_) | Self::Drift(_) => None,
+        }
+    }
+}
+
+/// Parsed CLI action for `export-mox-k`.
+enum CliAction {
+    /// Print help text to stdout and exit `0`.
+    Help,
+    /// Generate or check freshness depending on `check_only`.
+    Run { check_only: bool },
+}
+
 // - functions section                                                                - //
 
 /// Evaluates the analytic Carbajo (2001) fresh-MOX thermal conductivity correlation
@@ -57,8 +136,10 @@ fn eval_mox_k_analytic(t_k: f64) -> f64 {
 }
 
 /// Decomposes any finite `f64` into exact integer `(m, e)` such that `v == m * 2^e`.
-fn f64_to_exact_dyadic(v: f64) -> (i64, i32) {
-    assert!(v.is_finite(), "expected finite f64, got {v}");
+fn f64_to_exact_dyadic(v: f64) -> Result<(i64, i32), MoxError> {
+    if !v.is_finite() {
+        return Err(MoxError::Numerical(format!("expected finite f64, got {v}")));
+    }
     let bits = v.to_bits();
     let sign: i64 = if (bits >> 63) != 0 { -1 } else { 1 };
     let exp_bits = ((bits >> 52) & 0x7ff) as i32;
@@ -66,28 +147,48 @@ fn f64_to_exact_dyadic(v: f64) -> (i64, i32) {
     if exp_bits == 0 {
         // Subnormal (or signed zero): fixed exponent -1074 with no implicit leading 1 bit.
         if frac == 0 {
-            return (0, 0);
+            return Ok((0, 0));
         }
-        (sign * (frac as i64), -1074)
+        Ok((sign * (frac as i64), -1074))
     } else {
         // Normal IEEE-754 binary64: restore implicit leading 1 bit and remove bias + 52.
         let mant = ((1_u64 << 52) | frac) as i64;
-        (sign * mant, exp_bits - 1023 - 52)
+        Ok((sign * mant, exp_bits - 1023 - 52))
     }
 }
 
 /// Evaluates `m * 2^e` back to `f64` and verifies exact bit equality (up to `-0.0` vs `+0.0`).
-fn verify_roundtrip(v: f64, m: i64, e: i32) {
+fn verify_roundtrip(v: f64, m: i64, e: i32) -> Result<(), MoxError> {
     if v == 0.0 {
-        assert_eq!(m, 0);
-        return;
+        if m != 0 {
+            return Err(MoxError::Numerical(format!(
+                "dyadic roundtrip mismatch for zero: expected m=0, got m={m}"
+            )));
+        }
+        return Ok(());
     }
     let recon = libm::ldexp(m as f64, e);
-    assert_eq!(
-        v.to_bits(),
-        recon.to_bits(),
-        "dyadic roundtrip mismatch for {v:e}: ({m}, {e}) -> {recon:e}"
-    );
+    if v.to_bits() != recon.to_bits() {
+        return Err(MoxError::Numerical(format!(
+            "dyadic roundtrip mismatch for {v:e}: ({m}, {e}) -> {recon:e}"
+        )));
+    }
+    Ok(())
+}
+
+/// Converts and roundtrip-checks all 640 coefficients as exact dyadic `(m, e)` pairs.
+fn encode_coeffs_dyadic(
+    coeffs: &[[f64; DEG_P1]; N_PANELS],
+) -> Result<[[(i64, i32); DEG_P1]; N_PANELS], MoxError> {
+    let mut dyadic = [[(0_i64, 0_i32); DEG_P1]; N_PANELS];
+    for (row, out_row) in coeffs.iter().zip(dyadic.iter_mut()) {
+        for (&v, slot) in row.iter().zip(out_row.iter_mut()) {
+            let (m, e) = f64_to_exact_dyadic(v)?;
+            verify_roundtrip(v, m, e)?;
+            *slot = (m, e);
+        }
+    }
+    Ok(dyadic)
 }
 
 /// Computes the lowercase hexadecimal SHA-256 digest of the 640 little-endian `f64`
@@ -237,7 +338,7 @@ fn eval_clenshaw(c: &[f64; DEG_P1], u: f64) -> f64 {
 /// `(m, e)` pairs, the SHA-256 digest header, and structural length lemmas into `out`.
 fn write_mox_k_v<W: io::Write>(
     out: &mut W,
-    coeffs: &[[f64; DEG_P1]; N_PANELS],
+    dyadic: &[[(i64, i32); DEG_P1]; N_PANELS],
     digest: &str,
 ) -> io::Result<()> {
     writeln!(out, "(* SPDX-License-Identifier: MIT *)")?;
@@ -283,11 +384,9 @@ fn write_mox_k_v<W: io::Write>(
         out,
         "Definition mox_k_panels_dyadic : list (list (Z * Z)) := ["
     )?;
-    for (p, row) in coeffs.iter().enumerate() {
+    for (p, row) in dyadic.iter().enumerate() {
         write!(out, "  [ ")?;
-        for (k, &v) in row.iter().enumerate() {
-            let (m, e) = f64_to_exact_dyadic(v);
-            verify_roundtrip(v, m, e);
+        for (k, &(m, e)) in row.iter().enumerate() {
             let sep = if k + 1 == DEG_P1 { " " } else { "; " };
             if m < 0 && e < 0 {
                 write!(out, "(({m}), ({e})){sep}")?;
@@ -321,10 +420,30 @@ fn write_mox_k_v<W: io::Write>(
 
 // - main section                                                                     - //
 
-/// Builds and cross-checks the 64x10 coefficient table against [`eval_mox_k_analytic`],
-/// then either checks `rocq/theories/MoxKCoeffs.v` for drift (`--check`) or rewrites it.
-fn main() -> ExitCode {
-    let check_only = std::env::args().skip(1).any(|arg| arg == "--check");
+/// Parses CLI flags, accepting `--check`, `-h`, and `--help`.
+fn parse_args() -> Result<CliAction, MoxError> {
+    let mut check_only = false;
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "-h" | "--help" => return Ok(CliAction::Help),
+            "--check" => check_only = true,
+            other => {
+                return Err(MoxError::Usage(format!(
+                    "unknown argument '{other}' (try --help)"
+                )));
+            }
+        }
+    }
+    Ok(CliAction::Run { check_only })
+}
+
+/// Builds, verifies, and checks or writes `rocq/theories/MoxKCoeffs.v`.
+fn run() -> Result<String, MoxError> {
+    let check_only = match parse_args()? {
+        CliAction::Help => return Ok(USAGE.to_owned()),
+        CliAction::Run { check_only } => check_only,
+    };
+
     let coeffs = build_coeffs_exact();
 
     // Cross-check Chebyshev Clenshaw evaluation against the analytic correlation.
@@ -338,71 +457,82 @@ fn main() -> ExitCode {
             let u = (2.0 * t - (a + b)) / (b - a);
             let got = eval_clenshaw(seg_coeffs, u);
             let want = eval_mox_k_analytic(t);
-            assert!(
-                (got - want).abs() <= 1.0e-12,
-                "panel {seg} mismatch at T={t}: {got} vs {want}"
-            );
+            if (got - want).abs() > 1.0e-12 {
+                return Err(MoxError::Numerical(format!(
+                    "panel {seg} mismatch at T={t}: {got} vs {want}"
+                )));
+            }
         }
     }
 
+    let dyadic = encode_coeffs_dyadic(&coeffs)?;
     let digest = sha256_coeffs_hex(&coeffs);
     let out_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../rocq/theories/MoxKCoeffs.v");
 
     if check_only {
-        let file = match File::open(&out_path) {
-            Ok(file) => file,
-            Err(err) => {
-                eprintln!("FAIL: cannot read {}: {err}", out_path.display());
-                return ExitCode::FAILURE;
-            }
-        };
+        let file = File::open(&out_path).map_err(|source| MoxError::Io {
+            action: "read",
+            path: out_path.clone(),
+            source,
+        })?;
         let mut cmp = CompareWriter::new(file);
-        if let Err(err) = write_mox_k_v(&mut cmp, &coeffs, &digest) {
-            eprintln!("FAIL: cannot compare {}: {err}", out_path.display());
-            return ExitCode::FAILURE;
-        }
-        let is_fresh = match cmp.finish() {
-            Ok(ok) => ok,
-            Err(err) => {
-                eprintln!("FAIL: cannot finish reading {}: {err}", out_path.display());
-                return ExitCode::FAILURE;
-            }
-        };
+        write_mox_k_v(&mut cmp, &dyadic, &digest).map_err(|source| MoxError::Io {
+            action: "compare",
+            path: out_path.clone(),
+            source,
+        })?;
+        let is_fresh = cmp.finish().map_err(|source| MoxError::Io {
+            action: "finish reading",
+            path: out_path.clone(),
+            source,
+        })?;
         if !is_fresh {
-            eprintln!(
-                "FAIL: {} drifted from Carbajo (2001) generator (expected sha256={digest}); \
+            return Err(MoxError::Drift(format!(
+                "{} drifted from Carbajo (2001) generator (expected sha256={digest}); \
                  regenerate via `cargo run --manifest-path scripts/export_mox_k/Cargo.toml`",
                 out_path.display()
-            );
-            return ExitCode::FAILURE;
+            )));
         }
-        println!(
+        return Ok(format!(
             "PASS: {} is fresh (64 panels x 10 coeffs, sha256={digest})",
             out_path.display()
-        );
-        return ExitCode::SUCCESS;
+        ));
     }
 
-    let file = match File::create(&out_path) {
-        Ok(file) => file,
-        Err(err) => {
-            eprintln!("FAIL: cannot create {}: {err}", out_path.display());
-            return ExitCode::FAILURE;
-        }
-    };
+    let file = File::create(&out_path).map_err(|source| MoxError::Io {
+        action: "create",
+        path: out_path.clone(),
+        source,
+    })?;
     let mut writer = BufWriter::new(file);
-    if let Err(err) = write_mox_k_v(&mut writer, &coeffs, &digest) {
-        eprintln!("FAIL: cannot write {}: {err}", out_path.display());
-        return ExitCode::FAILURE;
-    }
-    if let Err(err) = writer.flush() {
-        eprintln!("FAIL: cannot flush {}: {err}", out_path.display());
-        return ExitCode::FAILURE;
-    }
-    println!(
+    write_mox_k_v(&mut writer, &dyadic, &digest).map_err(|source| MoxError::Io {
+        action: "write",
+        path: out_path.clone(),
+        source,
+    })?;
+    writer.flush().map_err(|source| MoxError::Io {
+        action: "flush",
+        path: out_path.clone(),
+        source,
+    })?;
+    Ok(format!(
         "Wrote {} (64 panels x 10 coeffs, sha256={digest})",
         out_path.display()
-    );
-    ExitCode::SUCCESS
+    ))
+}
+
+/// Builds and cross-checks the 64x10 coefficient table against [`eval_mox_k_analytic`],
+/// then either checks `rocq/theories/MoxKCoeffs.v` for drift (`--check`) or rewrites it.
+fn main() -> ExitCode {
+    match run() {
+        Ok(msg) => {
+            println!("{msg}");
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("FAIL: {err}");
+            err.exit_code()
+        }
+    }
 }

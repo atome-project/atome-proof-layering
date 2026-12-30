@@ -8,13 +8,14 @@
 //!   cargo run --manifest-path opgraph/Cargo.toml --bin export_opgraph_flocq
 //!   cargo run --manifest-path opgraph/Cargo.toml --bin export_opgraph_flocq -- --check
 
-use std::fmt::Write as _;
+use std::fmt::{self, Write as _};
 use std::fs;
+use std::io;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 use atome_opgraph::{
-    Real64, cmfd_fission_mirror, cmfd_scale_copy_mirror, with_fresh_arena,
+    OpgraphError, Real64, cmfd_fission_mirror, cmfd_scale_copy_mirror, with_fresh_arena,
 };
 
 // - constants section                                                                - //
@@ -102,6 +103,91 @@ const SHA256_K: [u32; 64] = [
 /// Expected NIST FIPS-180-4 SHA-256 digest of `"abc"`.
 const SHA256_ABC_HEX: &str =
     "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+/// CLI usage text printed on `--help`/`-h` (stdout) and referenced on usage errors.
+const USAGE: &str = "\
+Usage: export_opgraph_flocq [OPTIONS]
+
+Exports live opgraph ExprDag roots into rocq/theories/OpgraphFlocqAst.v.
+
+Options:
+  --check       Verify byte-for-byte freshness without modifying the output file
+  -h, --help    Print this help message and exit
+
+Exit codes:
+  0  Success (or --help)
+  1  I/O or AST emission error
+  2  Unknown command-line argument
+  3  SHA-256 self-test mismatch or output drift (--check)";
+
+// - enumerations section                                                             - //
+
+/// Typed errors mapped to CLI exit codes (`1` emit/I/O, `2` usage, `3` drift/self-test).
+#[derive(Debug)]
+enum BinError {
+    /// Invalid or unknown command-line argument (exit `2`).
+    Usage(String),
+    /// SHA-256 self-test failure or `--check` drift mismatch (exit `3`).
+    Drift(String),
+    /// Error returned by `atome_opgraph` during Rocq AST emission (exit `1`).
+    Emit(OpgraphError),
+    /// Filesystem I/O failure with action and path context (exit `1`).
+    Io {
+        action: &'static str,
+        path: PathBuf,
+        source: io::Error,
+    },
+}
+
+impl BinError {
+    /// Returns the documented process exit code for this error variant.
+    fn exit_code(&self) -> ExitCode {
+        match self {
+            Self::Emit(_) | Self::Io { .. } => ExitCode::from(1),
+            Self::Usage(_) => ExitCode::from(2),
+            Self::Drift(_) => ExitCode::from(3),
+        }
+    }
+}
+
+impl fmt::Display for BinError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Usage(msg) => write!(f, "{msg}"),
+            Self::Drift(msg) => write!(f, "{msg}"),
+            Self::Emit(err) => write!(f, "failed to emit opgraph ASTs: {err}"),
+            Self::Io {
+                action,
+                path,
+                source,
+            } => write!(f, "cannot {action} {}: {source}", path.display()),
+        }
+    }
+}
+
+impl std::error::Error for BinError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Emit(err) => Some(err),
+            Self::Io { source, .. } => Some(source),
+            Self::Usage(_) | Self::Drift(_) => None,
+        }
+    }
+}
+
+impl From<OpgraphError> for BinError {
+    fn from(err: OpgraphError) -> Self {
+        Self::Emit(err)
+    }
+}
+
+/// Parsed CLI action for `export_opgraph_flocq`.
+enum CliAction {
+    /// Print help text to stdout and exit `0`.
+    Help,
+    /// Export or check freshness depending on `check_only`.
+    Run { check_only: bool },
+}
 
 // - structures section                                                               - //
 
@@ -207,21 +293,23 @@ fn sha256_hex(data: &[u8]) -> String {
 // - export section                                                                   - //
 
 /// Records all 4 live kernel `ExprDag` roots using isolated `with_fresh_arena` sessions.
-fn collect_kernel_asts() -> Result<Vec<ExportedAst>, String> {
+fn collect_kernel_asts() -> Result<Vec<ExportedAst>, OpgraphError> {
     let mut asts = Vec::with_capacity(4);
 
     // 1. cmfd_scale_copy_mirror (1 lane: alpha, s0)
-    asts.push(with_fresh_arena(|| -> Result<ExportedAst, String> {
-        let alpha = Real64::input("alpha", 1.75);
-        let src = [Real64::input("s0", 4.0)];
-        let dst = cmfd_scale_copy_mirror(alpha, &src);
-        Ok(ExportedAst {
-            rocq_name: "ast_cmfd_scale_copy",
-            doc: "cmfd_scale_copy_mirror (1 lane: alpha, s0)",
-            sexpr: dst[0].sexpr(),
-            rocq_term: dst[0].to_flocq_rocq()?,
-        })
-    })?);
+    asts.push(with_fresh_arena(
+        || -> Result<ExportedAst, OpgraphError> {
+            let alpha = Real64::input("alpha", 1.75);
+            let src = [Real64::input("s0", 4.0)];
+            let dst = cmfd_scale_copy_mirror(alpha, &src);
+            Ok(ExportedAst {
+                rocq_name: "ast_cmfd_scale_copy",
+                doc: "cmfd_scale_copy_mirror (1 lane: alpha, s0)",
+                sexpr: dst[0].sexpr(),
+                rocq_term: dst[0].to_flocq_rocq()?,
+            })
+        },
+    )?);
 
     // 2 & 3. cmfd_fission_mirror (1 cell, 2 groups: y[0] and y[1])
     let (fiss_y0, fiss_y1) = with_fresh_arena(|| {
@@ -247,25 +335,27 @@ fn collect_kernel_asts() -> Result<Vec<ExportedAst>, String> {
             sexpr: y[1].sexpr(),
             rocq_term: y[1].to_flocq_rocq()?,
         };
-        Ok::<(ExportedAst, ExportedAst), String>((y0_ast, y1_ast))
+        Ok::<(ExportedAst, ExportedAst), OpgraphError>((y0_ast, y1_ast))
     })?;
     asts.push(fiss_y0);
     asts.push(fiss_y1);
 
     // 4. Horner FMA polynomial step matching `fma_poly_generic` in Layer 2.
-    asts.push(with_fresh_arena(|| -> Result<ExportedAst, String> {
-        let a = Real64::input("a", 2.5);
-        let b = Real64::input("b", -0.75);
-        let c = Real64::input("c", 0.5);
-        let x = Real64::input("x", 1.25);
-        let res = x.fma(x.fma(a, b), c);
-        Ok(ExportedAst {
-            rocq_name: "ast_fma_horner_step",
-            doc: "Horner FMA step x.fma(x.fma(a, b), c) matching fma_poly_generic",
-            sexpr: res.sexpr(),
-            rocq_term: res.to_flocq_rocq()?,
-        })
-    })?);
+    asts.push(with_fresh_arena(
+        || -> Result<ExportedAst, OpgraphError> {
+            let a = Real64::input("a", 2.5);
+            let b = Real64::input("b", -0.75);
+            let c = Real64::input("c", 0.5);
+            let x = Real64::input("x", 1.25);
+            let res = x.fma(x.fma(a, b), c);
+            Ok(ExportedAst {
+                rocq_name: "ast_fma_horner_step",
+                doc: "Horner FMA step x.fma(x.fma(a, b), c) matching fma_poly_generic",
+                sexpr: res.sexpr(),
+                rocq_term: res.to_flocq_rocq()?,
+            })
+        },
+    )?);
 
     Ok(asts)
 }
@@ -566,25 +656,38 @@ Qed."
 
 // - main section                                                                     - //
 
-/// Regenerates `rocq/theories/OpgraphFlocqAst.v` or checks byte-for-byte freshness
-/// when invoked with `--check`.
-fn main() -> ExitCode {
+/// Parses CLI flags, accepting `--check`, `-h`, and `--help`.
+fn parse_args() -> Result<CliAction, BinError> {
+    let mut check_only = false;
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "-h" | "--help" => return Ok(CliAction::Help),
+            "--check" => check_only = true,
+            other => {
+                return Err(BinError::Usage(format!(
+                    "unknown argument '{other}' (try --help)"
+                )));
+            }
+        }
+    }
+    Ok(CliAction::Run { check_only })
+}
+
+/// Runs the CLI action and returns the stdout message on success.
+fn run() -> Result<String, BinError> {
+    let check_only = match parse_args()? {
+        CliAction::Help => return Ok(USAGE.to_owned()),
+        CliAction::Run { check_only } => check_only,
+    };
+
     let abc = sha256_hex(b"abc");
     if abc != SHA256_ABC_HEX {
-        eprintln!(
-            "FAIL: SHA-256 self-test mismatch: got {abc}, expected {SHA256_ABC_HEX}"
-        );
-        return ExitCode::FAILURE;
+        return Err(BinError::Drift(format!(
+            "SHA-256 self-test mismatch: got {abc}, expected {SHA256_ABC_HEX}"
+        )));
     }
 
-    let check_only = std::env::args().skip(1).any(|arg| arg == "--check");
-    let asts = match collect_kernel_asts() {
-        Ok(list) => list,
-        Err(err) => {
-            eprintln!("FAIL: failed to emit opgraph ASTs: {err}");
-            return ExitCode::FAILURE;
-        }
-    };
+    let asts = collect_kernel_asts()?;
     let digest = compute_provenance_sha256(&asts);
     let expected = render_opgraph_flocq_v(&asts, &digest);
 
@@ -592,40 +695,51 @@ fn main() -> ExitCode {
         .join("../rocq/theories/OpgraphFlocqAst.v");
 
     if check_only {
-        let actual = match fs::read_to_string(&out_path) {
-            Ok(text) => text,
-            Err(err) => {
-                eprintln!("FAIL: cannot read {}: {err}", out_path.display());
-                return ExitCode::FAILURE;
-            }
-        };
+        let actual = fs::read_to_string(&out_path).map_err(|source| BinError::Io {
+            action: "read",
+            path: out_path.clone(),
+            source,
+        })?;
         if actual != expected {
-            eprintln!(
-                "FAIL: {} drifted from live opgraph ExprDag mirrors \
+            return Err(BinError::Drift(format!(
+                "{} drifted from live opgraph ExprDag mirrors \
                  (expected sha256={digest}); regenerate via \
                  `make export-opgraph-flocq`",
                 out_path.display()
-            );
-            return ExitCode::FAILURE;
+            )));
         }
-        println!(
+        return Ok(format!(
             "PASS: {} is fresh ({} ASTs, sha256={digest})",
             out_path.display(),
             asts.len()
-        );
-        return ExitCode::SUCCESS;
+        ));
     }
 
-    if let Err(err) = fs::write(&out_path, expected) {
-        eprintln!("FAIL: cannot write {}: {err}", out_path.display());
-        return ExitCode::FAILURE;
-    }
-    println!(
+    fs::write(&out_path, expected).map_err(|source| BinError::Io {
+        action: "write",
+        path: out_path.clone(),
+        source,
+    })?;
+    Ok(format!(
         "Wrote {} ({} ASTs, sha256={digest})",
         out_path.display(),
         asts.len()
-    );
-    ExitCode::SUCCESS
+    ))
+}
+
+/// Regenerates `rocq/theories/OpgraphFlocqAst.v` or checks byte-for-byte freshness
+/// when invoked with `--check`.
+fn main() -> ExitCode {
+    match run() {
+        Ok(msg) => {
+            println!("{msg}");
+            ExitCode::SUCCESS
+        }
+        Err(err) => {
+            eprintln!("FAIL: {err}");
+            err.exit_code()
+        }
+    }
 }
 
 // ------------------------------------------------------------------------------------ //

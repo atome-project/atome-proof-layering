@@ -26,7 +26,7 @@
 
 use std::cmp::Ordering;
 use std::collections::HashMap;
-use std::fmt::Write as _;
+use std::fmt::{self, Write as _};
 use std::hash::{BuildHasherDefault, Hasher};
 use std::ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
@@ -115,6 +115,21 @@ pub enum Op {
     Max,
     /// Binary minimum `a.min(b)`.
     Min,
+}
+
+/// Errors returned while emitting a symbolic `ExprDag` as a Rocq/Flocq AST.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum OpgraphError {
+    /// Root or visited DAG node id is out of bounds for the arena.
+    InvalidNodeId(u32),
+    /// Child operand node id referenced by an interior node is out of bounds.
+    InvalidChildNodeId(u32),
+    /// Referenced node was not rendered before its parent or root output.
+    MissingRenderedNode(u32),
+    /// Constant node references an out-of-bounds index in `const_bits`.
+    MissingConstantBits(u32),
+    /// Reachable `Op::Const` node holds a non-finite IEEE-754 value (`NaN` or `±inf`).
+    NonFiniteConstant(u64),
 }
 
 // - structures section                                                               - //
@@ -250,6 +265,24 @@ pub struct Real64 {
 }
 
 // - implementations section                                                          - //
+
+impl fmt::Display for OpgraphError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::InvalidNodeId(id) => write!(f, "invalid DAG node id {id}"),
+            Self::InvalidChildNodeId(id) => write!(f, "invalid child node id {id}"),
+            Self::MissingRenderedNode(id) => write!(f, "missing rendered node {id}"),
+            Self::MissingConstantBits(idx) => {
+                write!(f, "missing constant bits at index {idx}")
+            }
+            Self::NonFiniteConstant(bits) => {
+                write!(f, "non-finite f64 constant bits {bits:#018x}")
+            }
+        }
+    }
+}
+
+impl std::error::Error for OpgraphError {}
 
 impl DagArena {
     /// Clears all recorded nodes, memoization entries, input bindings, and the
@@ -450,12 +483,12 @@ impl DagArena {
     /// an exact IEEE-754 dyadic pair `(m, e)` satisfying `v = m * 2^e`.
     ///
     /// Returns `Err` if `id` is out of bounds or any reachable constant is non-finite.
-    pub fn emit_flocq_rocq(&self, id: u32) -> Result<String, String> {
+    pub fn emit_flocq_rocq(&self, id: u32) -> Result<String, OpgraphError> {
         let n_nodes = self.nodes.len();
         let root_idx =
-            usize::try_from(id).map_err(|_| format!("invalid DAG node id {id}"))?;
+            usize::try_from(id).map_err(|_| OpgraphError::InvalidNodeId(id))?;
         if root_idx >= n_nodes {
-            return Err(format!("invalid DAG node id {id}"));
+            return Err(OpgraphError::InvalidNodeId(id));
         }
 
         // Iterative postorder traversal (children before parents) so every binding
@@ -476,13 +509,14 @@ impl DagArena {
             }
             stack.push((idx, true));
             let Some(node) = self.nodes.get(idx) else {
-                return Err(format!("invalid DAG node id {idx}"));
+                let bad_id = u32::try_from(idx).unwrap_or(id);
+                return Err(OpgraphError::InvalidNodeId(bad_id));
             };
             for child_id in node_children(node) {
                 let cidx = usize::try_from(child_id)
-                    .map_err(|_| format!("invalid child node id {child_id}"))?;
+                    .map_err(|_| OpgraphError::InvalidChildNodeId(child_id))?;
                 if cidx >= n_nodes {
-                    return Err(format!("invalid child node id {child_id}"));
+                    return Err(OpgraphError::InvalidChildNodeId(child_id));
                 }
                 if !visited.get(cidx).copied().unwrap_or(true) {
                     stack.push((cidx, false));
@@ -511,18 +545,19 @@ impl DagArena {
 
         for &idx in &postorder {
             let Some(node) = self.nodes.get(idx) else {
-                return Err(format!("invalid DAG node id {idx}"));
+                let bad_id = u32::try_from(idx).unwrap_or(id);
+                return Err(OpgraphError::InvalidNodeId(bad_id));
             };
-            let arg = |cid: u32| -> Result<String, String> {
+            let arg = |cid: u32| -> Result<String, OpgraphError> {
                 let cidx = usize::try_from(cid)
-                    .map_err(|_| format!("invalid child node id {cid}"))?;
+                    .map_err(|_| OpgraphError::InvalidChildNodeId(cid))?;
                 if let Some(Some(name)) = bound_name.get(cidx) {
                     return Ok(name.clone());
                 }
                 let expr = rendered
                     .get(cidx)
                     .and_then(Option::as_ref)
-                    .ok_or_else(|| format!("missing rendered child node {cid}"))?;
+                    .ok_or(OpgraphError::MissingRenderedNode(cid))?;
                 Ok(format!("({expr})"))
             };
             let expr = match node.op {
@@ -533,13 +568,14 @@ impl DagArena {
                     format!("EVar \"{escaped}\"%string")
                 }
                 Op::Const => {
-                    let bits = self.const_bits.get(node.a as usize).copied().ok_or_else(
-                        || format!("missing constant bits at index {}", node.a),
-                    )?;
+                    let bits = self
+                        .const_bits
+                        .get(node.a as usize)
+                        .copied()
+                        .ok_or(OpgraphError::MissingConstantBits(node.a))?;
                     let val = f64::from_bits(bits);
-                    let (m, e) = f64_to_exact_dyadic(val).ok_or_else(|| {
-                        format!("non-finite f64 constant bits {bits:#018x}")
-                    })?;
+                    let (m, e) = f64_to_exact_dyadic(val)
+                        .ok_or(OpgraphError::NonFiniteConstant(bits))?;
                     format!(
                         "EConst {} {}",
                         fmt_rocq_z(i128::from(m)),
@@ -574,7 +610,7 @@ impl DagArena {
         let root_expr = rendered
             .get(root_idx)
             .and_then(Option::as_ref)
-            .ok_or_else(|| format!("missing rendered root node {id}"))?;
+            .ok_or(OpgraphError::MissingRenderedNode(id))?;
         if bindings.is_empty() {
             Ok(root_expr.clone())
         } else {
@@ -677,7 +713,7 @@ impl Real64 {
     ///     Ok("EFma (EVar \"a\"%string) (EVar \"b\"%string) (EConst 4503599627370496 (-53))".to_owned())
     /// );
     /// ```
-    pub fn to_flocq_rocq(self) -> Result<String, String> {
+    pub fn to_flocq_rocq(self) -> Result<String, OpgraphError> {
         with_arena(|a| a.emit_flocq_rocq(self.id))
     }
 }

@@ -247,9 +247,9 @@ if prim_prefix_counts:
     for prefix in sorted(prim_prefix_counts):
         print(f"  [OK-PRIM]   {prefix} ({len(prim_prefix_counts[prefix])} symbols)")
 if disallowed:
-    print("disallowed axioms:")
+    print("disallowed axioms:", file=sys.stderr)
     for ax in sorted(set(disallowed)):
-        print(f"  [FORBIDDEN] {ax}")
+        print(f"  [FORBIDDEN] {ax}", file=sys.stderr)
 
 if disallowed:
     print(f"FAIL: {len(disallowed)} disallowed axiom(s)", file=sys.stderr)
