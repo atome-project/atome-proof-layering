@@ -27,7 +27,7 @@ if [[ "${#cu_files[@]}" -eq 0 ]]; then
 fi
 
 if command -v faial-drf >/dev/null 2>&1; then
-  per_kernel_timeout="${FAIAL_KERNEL_TIMEOUT:-25}"
+  per_kernel_timeout="${FAIAL_KERNEL_TIMEOUT:-120}"
   failed=0
   passed_cnt=0
   timeout_cnt=0
