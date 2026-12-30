@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 ROCQ_SWITCH ?= atome-rocq
 
-.PHONY: help fmt fmt-check doc-check check-axioms check-axioms-strict check-assumptions check-rocq-switch check-bridge-map check-trusted export-mox-k-check export-opgraph-flocq export-opgraph-flocq-check rocq rocq-clean layer2 opgraph check-all
+.PHONY: help fmt fmt-check doc-check check-axioms check-axioms-strict check-assumptions check-rocq-switch check-bridge-map check-trusted check-creusot-warnings check-status-claims export-mox-k-check export-opgraph-flocq export-opgraph-flocq-check rocq rocq-clean layer2 opgraph faial-drf check-all
 
 help:
 	@echo "atome-proof-layering targets:"
@@ -14,6 +14,9 @@ help:
 	@echo "  make check-rocq-switch    Verify installed opam packages match rocq/atome-rocq.opam.switch"
 	@echo "  make check-bridge-map     Verify doc/BRIDGE-MAP.md matches Rocq theorems and local harnesses"
 	@echo "  make check-trusted        Verify exact #[trusted] (simd_lane=10) and unsafe { (simd_arch=16) locks"
+	@echo "  make check-creusot-warnings Lock Creusot frontend warning census (0/0)"
+	@echo "  make check-status-claims  Verify README/BRIDGE-MAP status claims match live counts"
+	@echo "  make faial-drf            Verify Faial static DRF annotations across opgraph/cpp/kernels/*.cu"
 	@echo "  make export-mox-k-check   Verify rocq/theories/MoxKCoeffs.v matches Carbajo (2001) SHA-256"
 	@echo "  make export-opgraph-flocq       Regenerate rocq/theories/OpgraphFlocqAst.v from opgraph ExprDag mirrors"
 	@echo "  make export-opgraph-flocq-check Verify rocq/theories/OpgraphFlocqAst.v matches live opgraph mirrors"
@@ -66,6 +69,15 @@ check-bridge-map:
 check-trusted:
 	./scripts/check_trusted_count.sh
 
+check-creusot-warnings:
+	./scripts/check_creusot_warnings.sh
+
+check-status-claims:
+	./scripts/check_status_claims.sh
+
+faial-drf:
+	./scripts/check_faial_drf.sh
+
 export-mox-k-check:
 	cargo run --manifest-path scripts/export_mox_k/Cargo.toml -- --check
 
@@ -104,4 +116,4 @@ opgraph:
 	cargo clippy --manifest-path opgraph/Cargo.toml --all-targets -- -D warnings
 	cargo test --manifest-path opgraph/Cargo.toml -- --nocapture
 
-check-all: fmt-check doc-check check-trusted export-opgraph-flocq-check rocq check-rocq-switch check-axioms-strict check-assumptions export-mox-k-check layer2 opgraph check-bridge-map
+check-all: fmt-check doc-check check-trusted check-status-claims export-opgraph-flocq-check rocq check-rocq-switch check-axioms-strict check-assumptions export-mox-k-check layer2 check-creusot-warnings opgraph faial-drf check-bridge-map

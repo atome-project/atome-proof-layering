@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-//! Isolated hardware SIMD [`Lane`] leaf implementations using `core::arch` intrinsics.
+//! Isolated hardware SIMD [`atome_simd_lane::Lane`] leaf implementations using `core::arch` intrinsics.
 //!
 //! Excluded from Creusot deductive proofs (`default-members`) because it wraps platform
 //! intrinsics directly with scoped `unsafe` blocks, explicit bounds assertions, and zero

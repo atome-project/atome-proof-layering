@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: MIT
+name: atome-proof-layering Weekly Verification
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+jobs:
+  rocq-replay:
+    name: Weekly Rocq 9.3.1 Replay
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/atome-project/rocq:9.3.1
+    env:
+      ATOME_REQUIRE_ROCQ: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          make check-rocq-switch
+          make rocq
+          make check-axioms-strict
+          make check-assumptions
+          make check-bridge-map
+
+  creusot-replay:
+    name: Weekly Creusot 0.16 Replay
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/atome-project/creusot-why3:0.16
+    env:
+      ATOME_REQUIRE_CREUSOT: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          (cd layer2_rust && cargo creusot --replay)
+          make check-creusot-warnings
+
+  faial-drf:
+    name: Weekly Faial DRF Check
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/atome-project/faial-drf:2026.12
+    env:
+      ATOME_REQUIRE_FAIAL: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - run: make faial-drf
+
+  kani-verify:
+    name: Weekly Kani 0.68.0 Replay
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/atome-project/kani:0.68
+    steps:
+      - uses: actions/checkout@v6
+      - working-directory: layer2_rust
+        run: cargo +stable kani --workspace --output-format terse

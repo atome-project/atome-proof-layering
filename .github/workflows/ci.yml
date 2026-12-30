@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 env:
   # Single pinned nightly matching `layer2_rust/rust-toolchain.toml` (`creusot-std 0.16`)
@@ -25,6 +26,8 @@ jobs:
         run: make check-bridge-map
       - name: Verify #[trusted] and unsafe { TCB locks
         run: make check-trusted
+      - name: Verify doc status claims match live counts
+        run: make check-status-claims
       - name: Install pinned Rust toolchain
         uses: dtolnay/rust-toolchain@master
         with:
@@ -41,67 +44,27 @@ jobs:
           cargo clippy --workspace --all-targets -- -D warnings
 
   rocq-replay:
-    name: Rocq 9.3.1 / Flocq / Interval Replay & Switch-Lock Audit
+    name: Rocq 9.3.1 / Flocq 4.2.2 / Interval Replay & Switch-Lock Audit
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/atome-project/rocq:9.3.1
+    env:
+      ATOME_REQUIRE_ROCQ: "1"
     steps:
       - uses: actions/checkout@v6
-      - name: Set up opam
-        uses: ocaml/setup-ocaml@v3
-        with:
-          opam-pin: false
-          ocaml-compiler: 5.3.0
-      - name: Install system dependencies for Rocq/Flocq opam depexts
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgmp-dev pkg-config clang
-      - name: Check Rocq opam switch cache
-        id: check-rocq-cache
-        uses: actions/cache/restore@v5
-        with:
-          path: _opam
-          key: rocq-opam-${{ runner.os }}-5.3.0-${{ hashFiles('rocq/atome-rocq.opam.switch') }}
-          lookup-only: true
-      - name: Clear base _opam before restoring full Rocq switch cache
-        if: steps.check-rocq-cache.outputs.cache-hit == 'true'
-        run: rm -rf _opam
-      - name: Cache installed Rocq/Flocq/Interval opam switch
-        id: cache-rocq
-        uses: actions/cache@v5
-        with:
-          path: _opam
-          key: rocq-opam-${{ runner.os }}-5.3.0-${{ hashFiles('rocq/atome-rocq.opam.switch') }}
-      - name: Install exact versions parsed from rocq/atome-rocq.opam.switch
-        if: steps.cache-rocq.outputs.cache-hit != 'true'
+      - name: Verify locked switch, build Rocq proofs & audit 60 headline theorems
         run: |
-          opam repo add --all-switches --set-default coq-released https://rocq-prover.org/opam/released
-          PKGS="$(python3 - <<'PY'
-          import pathlib, re
-          text = pathlib.Path("rocq/atome-rocq.opam.switch").read_text(encoding="utf-8")
-          block = re.search(r"installed:\s*\[(.*?)\]", text, flags=re.DOTALL).group(1)
-          tracked = {
-              "rocq-core", "rocq-runtime", "rocq-prover", "rocq-stdlib",
-              "coq-flocq", "coq-interval", "coq-coquelicot",
-              "rocq-mathcomp-ssreflect", "rocq-bignums", "dune",
-          }
-          out = []
-          for tok in re.findall(r'"([^"]+)"', block):
-              name, ver = tok.split(".", 1)
-              if name in tracked:
-                  out.append(f"{name}.{ver}")
-          print(" ".join(sorted(out)))
-          PY
-          )"
-          echo "Installing locked packages: ${PKGS}"
-          opam install --yes --jobs="$(nproc)" ${PKGS}
-      - name: Verify installed opam versions match rocq/atome-rocq.opam.switch
-        run: opam exec -- make check-rocq-switch
-      - name: Build Rocq proofs out-of-tree (Dune) & audit 60 headline theorems
-        run: |
-          opam exec -- make rocq
+          make check-rocq-switch
+          make rocq
           make check-axioms-strict
-          opam exec -- make check-assumptions
+          make check-assumptions
+          make check-bridge-map
 
   opgraph-and-export:
     name: MoxKCoeffs Freshness & ExprDag Op-Graph
     runs-on: ubuntu-latest
+    env:
+      ATOME_REQUIRE_CXX: "1"
     steps:
       - uses: actions/checkout@v6
       - name: Install pinned Rust toolchain
@@ -117,6 +80,17 @@ jobs:
         run: make export-opgraph-flocq-check
       - name: Clippy & symbolic ExprDag op-graph equivalence suite
         run: make opgraph
+
+  faial-drf:
+    name: Faial Static DRF Verification (2/2 .cu kernels)
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/atome-project/faial-drf:2026.12
+    env:
+      ATOME_REQUIRE_FAIAL: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - run: make faial-drf
 
   kani-verify:
     name: Kani 0.68.0 Bounded Model Checking (layer2_rust)
@@ -147,26 +121,25 @@ jobs:
         working-directory: layer2_rust
         run: cargo +stable kani --workspace --output-format terse
 
-  # Gate 6: executes once ghcr.io/atome-project/creusot-why3:0.16 is published
-  # publicly on GHCR. Kani runs separately in kani-verify above.
   creusot-replay:
-    name: Creusot 0.16 / Why3 Replay (Gate 6)
+    name: Creusot 0.16 / Why3 Replay (68/68 proved, 0/0 warnings)
     runs-on: ubuntu-latest
     container:
       image: ghcr.io/atome-project/creusot-why3:0.16
+    env:
+      ATOME_REQUIRE_CREUSOT: "1"
     steps:
       - uses: actions/checkout@v6
-      - name: Replay all 68 Creusot/Why3 proof files in layer2_rust/
-        working-directory: layer2_rust
-        run: cargo creusot --replay
+      - name: Replay all 68 Creusot/Why3 proof files and check 0/0 warnings
+        run: |
+          (cd layer2_rust && cargo creusot --replay)
+          make check-creusot-warnings
 
   # Single required aggregator check for branch protection covering every CI job.
-  # Note: creusot-replay executes once ghcr.io/atome-project/creusot-why3:0.16 is
-  # published publicly on GHCR.
   ci-gate:
     name: Required CI Gate
     if: always()
-    needs: [fast-checks, rocq-replay, opgraph-and-export, kani-verify, creusot-replay]
+    needs: [fast-checks, rocq-replay, opgraph-and-export, faial-drf, kani-verify, creusot-replay]
     runs-on: ubuntu-latest
     steps:
       - name: Require all CI jobs to succeed
@@ -174,10 +147,12 @@ jobs:
           echo "fast-checks=${{ needs.fast-checks.result }}"
           echo "rocq-replay=${{ needs.rocq-replay.result }}"
           echo "opgraph-and-export=${{ needs.opgraph-and-export.result }}"
+          echo "faial-drf=${{ needs.faial-drf.result }}"
           echo "kani-verify=${{ needs.kani-verify.result }}"
           echo "creusot-replay=${{ needs.creusot-replay.result }}"
           test "${{ needs.fast-checks.result }}" = "success"
           test "${{ needs.rocq-replay.result }}" = "success"
           test "${{ needs.opgraph-and-export.result }}" = "success"
+          test "${{ needs.faial-drf.result }}" = "success"
           test "${{ needs.kani-verify.result }}" = "success"
           test "${{ needs.creusot-replay.result }}" = "success"
