@@ -7,6 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
   # Single pinned nightly matching `layer2_rust/rust-toolchain.toml` (`creusot-std 0.16`)
   # across every Rust CI job so local and CI builds never diverge.
@@ -17,7 +20,7 @@ jobs:
     name: Fast Hygiene, Axiom & Layer 2 Rust Checks
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Check shell script syntax
         run: bash -n scripts/*.sh
       - name: Strict Rocq axiom & Qed. scan
@@ -29,7 +32,7 @@ jobs:
       - name: Verify doc status claims match live counts
         run: make check-status-claims
       - name: Install pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: ${{ env.RUST_NIGHTLY }}
           components: rustfmt, clippy
@@ -51,7 +54,7 @@ jobs:
     env:
       ATOME_REQUIRE_ROCQ: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Verify locked switch, build Rocq proofs & audit 60 headline theorems
         run: |
           make check-rocq-switch
@@ -66,9 +69,9 @@ jobs:
     env:
       ATOME_REQUIRE_CXX: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Install pinned Rust toolchain
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: ${{ env.RUST_NIGHTLY }}
           components: clippy
@@ -89,7 +92,7 @@ jobs:
     env:
       ATOME_REQUIRE_FAIAL: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - run: make faial-drf
 
   kani-verify:
@@ -98,14 +101,14 @@ jobs:
     env:
       KANI_VERSION: 0.68.0
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Install stable Rust toolchain for Kani CLI
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: stable
       - name: Cache Kani verifier and CBMC bundle
         id: cache-kani
-        uses: actions/cache@v5
+        uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
         with:
           path: |
             ~/.cargo/bin/cargo-kani
@@ -129,7 +132,7 @@ jobs:
     env:
       ATOME_REQUIRE_CREUSOT: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - name: Replay all 68 Creusot/Why3 proof files and check 0/0 warnings
         run: |
           (cd layer2_rust && cargo creusot --replay)

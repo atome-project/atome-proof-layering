@@ -6,6 +6,9 @@ on:
     - cron: "0 5 * * 1"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   rocq-replay:
     name: Weekly Rocq 9.3.1 Replay
@@ -15,7 +18,7 @@ jobs:
     env:
       ATOME_REQUIRE_ROCQ: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - run: |
           make check-rocq-switch
           make rocq
@@ -31,7 +34,7 @@ jobs:
     env:
       ATOME_REQUIRE_CREUSOT: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - run: |
           (cd layer2_rust && cargo creusot --replay)
           make check-creusot-warnings
@@ -44,7 +47,7 @@ jobs:
     env:
       ATOME_REQUIRE_FAIAL: "1"
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - run: make faial-drf
 
   kani-verify:
@@ -53,6 +56,6 @@ jobs:
     container:
       image: ghcr.io/atome-project/kani:0.68
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
       - working-directory: layer2_rust
         run: cargo +stable kani --workspace --output-format terse
